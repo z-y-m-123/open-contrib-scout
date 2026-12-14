@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="890" viewBox="0 0 1080 890" text-anchor="middle" font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+<title>仓库问答的 Agent 决策流程</title>
+<desc>开启模型后，先检索证据并保存检查点。模型可回答、补查一次或拒答。引用不匹配时仅展示原文，调用失败时可手动恢复。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#637b99"/></marker></defs>
+<rect width="1080" height="890" rx="20" fill="#f8fbff"/>
+<path d="M540 80V115" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 175V210" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 270V315" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 375V420" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M428 450H312" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M178 420V250Q194 240 178 230V145H408" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M652 450H768" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 480V527" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 587V616" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 676V728" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M408 240H27V758H46" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M455 480V517H178V728" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M672 646H828V728" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M900 480V728" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M178 788V840H408" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 788V810" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M900 788V840H672" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M900 420V345H672" fill="none" stroke="#637b99" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<g transform="translate(540 50)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#e8f2ff" stroke="#b3cff2" stroke-width="1.8"/><text y="7" font-weight="600" fill="#134c91" font-size="21">用户提出问题</text></g>
+<g transform="translate(540 145)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#e8f2ff" stroke="#b3cff2" stroke-width="1.8"/><text y="7" font-weight="600" fill="#134c91" font-size="21">检索仓库证据</text></g>
+<g transform="translate(540 240)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#ffffff" stroke="#4984cb" stroke-width="1.8" stroke-dasharray="6 4"/><text y="7" font-weight="600" fill="#114883" font-size="21">找到相关片段？</text></g>
+<g transform="translate(540 345)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#e8f2ff" stroke="#b3cff2" stroke-width="1.8"/><text y="7" font-weight="600" fill="#134c91" font-size="21">保存检查点</text></g>
+<g transform="translate(540 450)"><rect x="-112" y="-30" width="224" height="60" rx="14" fill="#164f98" stroke="#164f98" stroke-width="1.8"/><text y="7" font-weight="600" fill="#ffffff" font-size="21">大模型决策</text></g>
+<g transform="translate(178 450)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#e8f2ff" stroke="#b3cff2" stroke-width="1.8"/><text y="7" font-weight="600" fill="#134c91" font-size="21">补充查询关键词</text></g>
+<g transform="translate(900 450)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#fff3df" stroke="#e4c393" stroke-width="1.8"/><text y="7" font-weight="600" fill="#854405" font-size="21">保留检查点</text></g>
+<g transform="translate(540 557)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#e8f2ff" stroke="#b3cff2" stroke-width="1.8"/><text y="7" font-weight="600" fill="#134c91" font-size="21">生成结构化回答</text></g>
+<g transform="translate(540 646)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#ffffff" stroke="#4984cb" stroke-width="1.8" stroke-dasharray="6 4"/><text y="7" font-weight="600" fill="#114883" font-size="21">引用与原文匹配？</text></g>
+<g transform="translate(178 758)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#fff3df" stroke="#e4c393" stroke-width="1.8"/><text y="7" font-weight="600" fill="#854405" font-size="21">提示证据不足</text></g>
+<g transform="translate(540 758)"><rect x="-141" y="-30" width="282" height="60" rx="14" fill="#e1f5ee" stroke="#9bd6c0" stroke-width="1.8"/><text y="7" font-weight="600" fill="#105a49" font-size="21">展示回答与来源</text></g>
+<g transform="translate(900 758)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#e8f2ff" stroke="#b3cff2" stroke-width="1.8"/><text y="7" font-weight="600" fill="#134c91" font-size="21">仅展示检索原文</text></g>
+<g transform="translate(540 840)"><rect x="-132" y="-30" width="264" height="60" rx="14" fill="#164f98" stroke="#164f98" stroke-width="1.8"/><text y="7" font-weight="600" fill="#ffffff" font-size="21">保存运行记录</text></g>
+<g transform="translate(540 292)"><rect x="-30" y="-15" rx="15" width="60" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">是</text></g>
+<g transform="translate(97 240)"><rect x="-27" y="-15" rx="15" width="54" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">否</text></g>
+<g transform="translate(370 450)"><rect x="-40" y="-15" rx="15" width="80" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">Search</text></g>
+<g transform="translate(178 342)"><rect x="-54" y="-15" rx="15" width="108" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">最多一次</text></g>
+<g transform="translate(710 450)"><rect x="-43" y="-15" rx="15" width="86" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">调用失败</text></g>
+<g transform="translate(900 345)"><rect x="-53" y="-15" rx="15" width="106" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">手动恢复</text></g>
+<g transform="translate(540 503)"><rect x="-46" y="-15" rx="15" width="92" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">Answer</text></g>
+<g transform="translate(178 590)"><rect x="-46" y="-15" rx="15" width="92" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">Abstain</text></g>
+<g transform="translate(540 701)"><rect x="-33" y="-15" rx="15" width="66" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">通过</text></g>
+<g transform="translate(784 646)"><rect x="-41" y="-15" rx="15" width="82" height="30" fill="white" stroke="#94b6e4"/><text y="6" fill="#174e96" font-size="17" font-weight="500">未通过</text></g>
+</svg>

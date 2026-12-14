@@ -68,9 +68,15 @@ The score is a sorting aid, not a claim that maintainers have confirmed an issue
 
 Issue ranking and planning use deterministic rules. In **仓库问答**, the optional model can answer, request one more retrieval with additional keywords, or abstain. Possible duplicate PRs are ranked by keyword overlap and need human review.
 
-## Stack and architecture
+## How the agent decides
 
-![Model decisions, refusal, follow-up search and checkpoint recovery](docs/maps/agent-en.svg)
+With generation enabled, Scout retrieves evidence and saves a checkpoint before each model call. The model can answer, search once more or abstain.
+
+![Repository Q&A checks quotations before showing an answer. Failed calls retain a checkpoint. A failed citation check returns only excerpts.](docs/maps/decision-en.svg)
+
+The dashed arrow marks a manual retry. Select the same model and resume from the checkpoint to reuse the retrieved passages. [Decision mind map](docs/maps/agent-en.svg) · [Agent loop](server/rag/agent.ts)
+
+## Stack and architecture
 
 - **Web**: responsive React workspace with discovery feed, issue evidence panel, saved plans, and checklist.
 - **API**: GitHub query construction, response normalization, explainable scoring, request validation, read-only repository research tools, and plan lifecycle endpoints.
