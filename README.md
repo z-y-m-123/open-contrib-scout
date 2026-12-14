@@ -10,7 +10,21 @@
 
 > Local prototype. GitHub supplies public repository data. Optional Ollama models run on the API host. The agent cannot execute repository code, edit files or create pull requests.
 
-### Repository indexing and historical replay
+## Stack and architecture
+
+Scout can search by keyword and [save plans](server/store.ts) to `.data/plans.json` without a model or database server. Enable Ollama for hybrid retrieval and generated answers. You can also route generation to an OpenAI-compatible endpoint.
+
+| Area | Technologies | What they do |
+| --- | --- | --- |
+| Web and API | React 18, TypeScript, Vite, Node.js, Express 5, Zod | The [API](server/index.ts) validates requests and reads GitHub data. The [Q&A panel](src/ui/AgentPanel.tsx) shows source lines, tool timings and past runs. |
+| Code index | Git, TypeScript Compiler API | The [AST parser](server/rag/symbols.ts) locates JS and TS declarations. The [indexer](server/rag/repository.ts) records call sites and reuses unchanged files by blob ID. |
+| Code RAG | BM25, optional MiniLM embeddings, reciprocal rank fusion (RRF) | The [retriever](server/rag/retrieve.ts) combines keyword and semantic rankings and selects up to three passages for the model. |
+| Agent | Ollama, Qwen3, OpenAI-compatible API | The [agent loop](server/rag/agent.ts) allows one follow-up search, checks quotes against the source and saves checkpoints for retries. |
+| Storage | Local JSON or PostgreSQL with pgvector, optional Redis | The [database adapter](server/rag/storage.ts) stores plans and scores candidate vectors by cosine similarity. Redis caches embeddings. |
+| Tool integration | MCP TypeScript SDK, stdio | The [MCP server](server/mcp.ts) exposes read-only tools for file search, reference lookup and line reading. |
+| Testing and evaluation | Vitest, Playwright, GitHub Actions | [Agent tests](server/rag/agent.test.ts) cover retries and search limits. [Browser tests](e2e/workflow.spec.ts) check history after refresh. [PR replay](server/replay.ts) measures file ranking with Recall@5 and MRR@5. |
+
+## Repository indexing and historical replay
 
 Scout ranked files against eight historical Express changes using each merge title and the source tree immediately before the change. Six cases found a relevant file in the first five. Macro Recall@5 was **0.750** and MRR@5 was **0.494**. [Inspect the predictions, misses and commits](docs/express-replay.json) or [reproduce the experiment](docs/workflows.md).
 
@@ -25,7 +39,7 @@ Scout ranked files against eight historical Express changes using each merge tit
 
 [Developer guide](docs/workflows.md) covers incremental indexing, the local MCP server, PostgreSQL and pgvector, Redis, provider settings, checkpoint recovery, Forge handoff and isolated patch tests.
 
-### Repository Q&A
+## Repository Q&A
 
 ![Code RAG combines source structure, keywords and optional vectors](docs/maps/retrieval-en.svg)
 
@@ -75,13 +89,6 @@ With generation enabled, Scout retrieves evidence and saves a checkpoint before 
 ![Repository Q&A checks quotations before showing an answer. Failed calls retain a checkpoint. A failed citation check returns only excerpts.](docs/maps/decision-en.svg)
 
 The dashed arrow marks a manual retry. Select the same model and resume from the checkpoint to reuse the retrieved passages. [Decision mind map](docs/maps/agent-en.svg) · [Agent loop](server/rag/agent.ts)
-
-## Stack and architecture
-
-- **Web**: responsive React workspace with discovery feed, issue evidence panel, saved plans, and checklist.
-- **API**: GitHub query construction, response normalization, explainable scoring, request validation, read-only repository research tools, and plan lifecycle endpoints.
-- **Persistence**: local plans are written atomically to `.data/plans.json`, outside the tracked source tree.
-- **Testing**: Vitest ranking and plan tests, HTTP integration tests with a deterministic fake GitHub API, and Playwright browser tests for mobile layout and refresh recovery.
 
 ## Run locally
 

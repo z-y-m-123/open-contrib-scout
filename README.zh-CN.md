@@ -6,6 +6,20 @@
 
 ![项目全貌。筛选任务、排查重复、查找代码证据，最后由贡献者审核方案。](docs/maps/overview-zh.svg)
 
+## 技术栈
+
+基础模式支持关键词检索，[贡献计划](server/store.ts)默认保存在本地 `.data/plans.json`，无需启动模型或数据库服务。启用 Ollama 后可使用混合检索和生成式问答，也可以将生成请求发给兼容 OpenAI 的接口。
+
+| 模块 | 技术选型 | 如何使用 |
+| --- | --- | --- |
+| 前端与接口 | React 18、TypeScript、Vite、Node.js、Express 5、Zod | [服务端](server/index.ts)校验请求并读取 GitHub 数据，[问答面板](src/ui/AgentPanel.tsx)展示引用行号、工具耗时和历史记录。 |
+| 代码索引 | Git、TypeScript 编译器 API | 通过[抽象语法树](server/rag/symbols.ts)定位 JS 和 TS 中的声明。[索引器](server/rag/repository.ts)记录调用位置，并按 Git blob ID 复用未变更文件的索引。 |
+| Code RAG | BM25、可选的 MiniLM 向量、倒数排名融合（RRF） | [检索器](server/rag/retrieve.ts)合并关键词与语义检索的排名，最多选取三个片段交给模型。 |
+| Agent 决策 | Ollama、Qwen3、OpenAI 兼容接口 | [决策循环](server/rag/agent.ts)最多允许一次补查，对照原文校验引文，并保存检查点供失败后重试。 |
+| 存储与缓存 | 本地 JSON 或 PostgreSQL + pgvector，可选 Redis | [数据库适配器](server/rag/storage.ts)保存计划并计算候选向量的余弦相似度。Redis 缓存已生成的向量。 |
+| 工具接入 | MCP TypeScript SDK、标准输入输出（stdio） | [MCP 服务](server/mcp.ts)向客户端提供搜索文件、查找引用、按行读取源码三个只读工具。 |
+| 测试与评测 | Vitest、Playwright、GitHub Actions | [Agent 测试](server/rag/agent.test.ts)覆盖重试与补查上限，[浏览器测试](e2e/workflow.spec.ts)验证刷新后能否恢复历史，[PR 回放](server/replay.ts)用 Recall@5 和 MRR@5 衡量文件定位效果。 |
+
 ## 第一次使用
 
 准备 Git、Node.js 24 和 npm。在终端运行以下命令。
