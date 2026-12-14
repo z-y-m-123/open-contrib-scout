@@ -82,6 +82,10 @@ ollama pull qwen3:0.6b
 
 Create a contribution plan and open **向仓库提问**. Try asking about a named symbol from the issue. The model checkbox is on by default in the UI. Turning it off uses keyword retrieval alone. If Ollama is unavailable, the UI displays a warning and any retrieved passages. Settings in `.env.example` let you select other installed models that support the same interfaces.
 
+### Code navigation
+
+For TypeScript and JavaScript files, the server uses the TypeScript compiler API to identify top-level declarations and class methods. A query such as `Where is createBaseConfig defined in the source?` gives extra weight to chunks containing the declaration. Expand a result to jump directly to the symbol's GitHub line range. This works on the selected file excerpts only. It does not resolve imports or build a project-wide call graph.
+
 ### Retrieval and evaluation
 
 1. Each request uses the saved issue and up to five related PR titles. For questions about overlapping work, only those saved titles are searched. Other questions can read a guide or README and up to three files, prioritizing paths in the issue. Files come from the current default branch recorded in the plan. A branch link may move after retrieval.
@@ -93,10 +97,10 @@ Run the [retriever evaluation](server/rag/evaluate.ts) with `npm run eval:rag` o
 
 | Retriever | Recall@3 | MRR@3 | Empty results on unanswerable queries |
 | --- | ---: | ---: | ---: |
-| BM25 + rules | 11/12 | 0.875 | 4/4 |
+| BM25 + rules | 11/12 | 0.917 | 4/4 |
 | Same + all-minilm:22m and rank fusion | 11/12 | 0.917 | 4/4 |
 
-This synthetic regression set uses ten short documents, twelve queries with a single relevant document each and four negatives. Both methods missed “assistive technology for visually impaired users” when the document described screen readers. The comparison measures retrieval on this fixture only. It excludes repository file selection, answer correctness and model abstention.
+This synthetic regression set uses ten short documents, twelve queries with a single relevant document each and four negatives. With declaration-aware ranking enabled, both configurations tied. Both missed “assistive technology for visually impaired users” when the document described screen readers. The comparison measures retrieval on this fixture only. It excludes repository file selection, answer correctness and model abstention.
 
 GitHub allows a small number of unauthenticated search requests per minute. To increase the limit, copy `.env.example` to `.env` and set `GITHUB_TOKEN` to a fine-grained token with public repository read access. The token stays on the API server and must never be committed.
 

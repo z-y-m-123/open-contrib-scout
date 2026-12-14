@@ -47,6 +47,50 @@ const models: Models = {
 };
 
 describe("retrieval and generation", () => {
+  it("ranks a declaration above repeated call sites and preserves its location", async () => {
+    const doc = {
+      kind: "code" as const,
+      name: "src/api.ts",
+      text: "lookupUser(); lookupUser(); lookupUser();",
+      url: "https://example.com/file",
+    };
+    const found = await retrieve(
+      [
+        ...chunk(doc),
+        ...chunk({
+          ...doc,
+          name: "src/user.ts",
+          text: "export function lookupUser(id: number) { return users[id] }",
+        }),
+      ],
+      "lookupUser 函数在哪里定义？",
+    );
+    expect(found[0].name).toBe("src/user.ts");
+    expect(found[0].symbols).toEqual([
+      { name: "lookupUser", start: 1, end: 1 },
+    ]);
+    expect(found[0].url).toContain("#L1-L1");
+  });
+  it("indexes JS methods and TSX declarations without executing code", () => {
+    const doc = {
+      kind: "code" as const,
+      name: "src/store.js",
+      url: "",
+      text: "throw Error(); class Store { save() {} }",
+    };
+    expect(chunk(doc)[0].symbols?.map((s) => s.name)).toEqual([
+      "Store",
+      "Store.save",
+    ]);
+    expect(
+      chunk({
+        ...doc,
+        name: "Button.tsx",
+        text: "export const Button = () => <button />",
+      })[0].symbols?.[0].name,
+    ).toBe("Button");
+    expect(chunk({ ...doc, kind: "guide" })[0].symbols).toBeUndefined();
+  });
   it("links overlapping chunks to exact lines", () => {
     const blocks = chunk({
       name: "src/nav.ts",

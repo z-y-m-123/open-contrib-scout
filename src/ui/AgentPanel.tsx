@@ -173,11 +173,25 @@ function Result({ run: r }: { run: Run }) {
         <details key={i} open={r.mode === "extracts" && i === 0}>
           <summary>
             [{i + 1}] {hit.name}{" "}
+            {hit.symbols?.length ? (
+              <small>定义 · {hit.symbols.map((s) => s.name).join(" · ")}</small>
+            ) : null}
             <small>
               BM25 {hit.bm25.toFixed(2)}{" "}
               {hit.cosine !== undefined && " · cos " + hit.cosine.toFixed(2)}
             </small>
           </summary>
+          {hit.symbols?.map((s) => (
+            <small key={s.name + "-" + s.start}>
+              <a
+                href={hit.url.split("#")[0] + "#L" + s.start + "-L" + s.end}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {s.name} · L{s.start}–{s.end} <ExternalLink size={11} />
+              </a>
+            </small>
+          ))}
           <pre>{hit.text}</pre>
           <a href={hit.url} target="_blank" rel="noreferrer">
             打开 GitHub 原文 <ExternalLink size={12} />

@@ -1,3 +1,5 @@
+import { definitions, type SymbolSpan } from "./symbols.js";
+
 export interface Document {
   excerpt?: boolean;
   kind: "issue" | "pr" | "guide" | "code";
@@ -7,6 +9,7 @@ export interface Document {
 }
 
 export interface Passage extends Document {
+  symbols?: SymbolSpan[];
   start: number;
   end: number;
 }
@@ -20,6 +23,8 @@ export interface Hit extends Passage {
 export function chunk(doc: Document): Passage[] {
   const lines = doc.text.replace(/\r\n?/g, "\n").split("\n");
   const passages: Passage[] = [];
+  const declarations =
+    doc.kind === "code" ? definitions(doc.name, doc.text) : [];
   let i = 0;
   while (i < lines.length && passages.length < 24) {
     const start = i;
@@ -33,12 +38,19 @@ export function chunk(doc: Document): Passage[] {
     );
     const text = lines.slice(start, i).join("\n").slice(0, 720);
     if (text.trim()) {
+      const symbols = declarations.filter(
+        (span) =>
+          span.start > start &&
+          span.start <= i &&
+          text.includes(span.name.split(".").at(-1)!),
+      );
       const anchor =
         ["code", "guide"].includes(doc.kind) && !doc.excerpt
           ? "#L" + (start + 1) + "-L" + i
           : "";
       passages.push({
         ...doc,
+        ...(symbols.length ? { symbols } : {}),
         text,
         url: doc.url + anchor,
         start: start + 1,
@@ -129,6 +141,7 @@ export async function retrieve(
   intent = route(question),
 ) {
   const query = expand(question);
+  const identifiers = new Set(question.match(/[a-zA-Z_$][\w$]*/g));
   const terms = [...new Set(tokens(query))];
   const corpus = passages.map((p) => tokens(p.name + " " + p.text));
   const avg =
@@ -177,8 +190,14 @@ export async function retrieve(
         h.text,
       );
     const boost = command && /\brun\b|运行|检查/i.test(query) ? 2 : 1;
+    const definition =
+      intent === "code" &&
+      h.symbols?.some(({ name }) => identifiers.has(name.split(".").at(-1)!));
     return (
-      (rrf(lexical, h) + rrf(dense, h)) * (intent === h.kind ? 1.5 : 1) * boost
+      (rrf(lexical, h) + rrf(dense, h)) *
+      (intent === h.kind ? 1.5 : 1) *
+      boost *
+      (definition ? 3 : 1)
     );
   };
   const ranked = hits
