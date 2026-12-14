@@ -16,7 +16,8 @@
     "index:code": "tsx server/index-code.ts",
     "eval:pr": "tsx server/replay.ts",
     "mcp": "tsx server/mcp.ts",
-    "review": "tsx server/review.ts"
+    "review": "tsx server/review.ts",
+    "maps": "tsx scripts/maps.tsx"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

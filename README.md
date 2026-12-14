@@ -1,8 +1,12 @@
 # OpenContrib Scout
 
+**English** · [简体中文](README.zh-CN.md) · [中文使用指南](docs/workflows.zh-CN.md) · [Developer guide](docs/workflows.md)
+
 **A read-only repository agent for open-source contributors. Find an issue, ask questions about the code, and inspect the evidence behind each answer.**
 
-OpenContrib Scout is an open-source contribution workbench for developers who want to contribute to established projects but struggle to find issues that are still active, sufficiently specified, and a reasonable fit for their skills.
+![Find an issue, check for overlap, inspect code and review a contribution plan](docs/maps/overview-en.svg)
+
+[Run locally](#run-locally) and open **项目图解 → English** for five interactive maps. Select a branch for a worked example and its source file. You can also explore the bundled Express replay without a model or account.
 
 > Local prototype. GitHub supplies public repository data. Optional Ollama models run on the API host. The agent cannot execute repository code, edit files or create pull requests.
 
@@ -10,27 +14,39 @@ OpenContrib Scout is an open-source contribution workbench for developers who wa
 
 Scout ranked files against eight historical Express changes using each merge title and the source tree immediately before the change. Six cases found a relevant file in the first five. Macro Recall@5 was **0.750** and MRR@5 was **0.494**. [Inspect the predictions, misses and commits](docs/express-replay.json) or [reproduce the experiment](docs/workflows.md).
 
+![Express title-to-file evaluation, including the two misses](docs/maps/replay-en.svg)
+
+<details>
+<summary>See a missed change and the indexed file search</summary>
+
 ![Express replay showing a missed change and the indexed file search](docs/lab.png)
+
+</details>
 
 [Developer guide](docs/workflows.md) covers incremental indexing, the local MCP server, PostgreSQL and pgvector, Redis, provider settings, checkpoint recovery, Forge handoff and isolated patch tests.
 
 ### Repository Q&A
 
-![Repository Q&A with a source citation, hybrid ranking scores and tool timings](docs/rag-preview.png)
+![Code RAG combines source structure, keywords and optional vectors](docs/maps/retrieval-en.svg)
 
 In [floor/material #1410](https://github.com/floor/material/issues/1410), the task mentions two navigation labels. Asking for their defaults retrieved [the component config](https://github.com/floor/material/blob/main/src/components/navigation-rail/config.ts) and the strings `Expand navigation` and `Collapse navigation`. A matching PR title mentions the same identifiers but omits both values. Restricting which questions can retrieve PR titles avoids citing that title as evidence for a code default.
 
-### Discovery workspace
+<details>
+<summary>See repository Q&A, discovery and mobile screenshots</summary>
+
+![Repository Q&A with a source citation, hybrid ranking scores and tool timings](docs/rag-preview.png)
 
 ![OpenContrib Scout desktop discovery workspace](docs/desktop-preview.png)
 
 Responsive mobile layout
 
-![OpenContrib Scout mobile discovery workspace](docs/mobile-preview.png)
+<img src="docs/mobile-preview.png" width="340" alt="OpenContrib Scout mobile discovery workspace" />
 
 Read-only repository research and evidence trace
 
 ![OpenContrib Scout repository research plan](docs/research-preview.png)
+
+</details>
 
 ## Why this project
 
@@ -54,16 +70,7 @@ Issue ranking and planning use deterministic rules. In **仓库问答**, the opt
 
 ## Stack and architecture
 
-```text
-React + TypeScript + Vite
-          │ /api proxy
-          ▼
-Express + TypeScript ───── GitHub Search and Contents REST APIs
-          ├── scoped passages → BM25 + Ollama embeddings → rank fusion
-          │                   → local model → citation check or fallback
-          │
-          └── atomic local JSON plan store (.data/plans.json)
-```
+![Model decisions, refusal, follow-up search and checkpoint recovery](docs/maps/agent-en.svg)
 
 - **Web**: responsive React workspace with discovery feed, issue evidence panel, saved plans, and checklist.
 - **API**: GitHub query construction, response normalization, explainable scoring, request validation, read-only repository research tools, and plan lifecycle endpoints.
@@ -72,10 +79,12 @@ Express + TypeScript ───── GitHub Search and Contents REST APIs
 
 ## Run locally
 
-Requirements: Node.js 22 or later and npm.
+Use Git, Node.js 24 and npm.
 
 ```bash
-npm install
+git clone https://github.com/z-y-m-123/open-contrib-scout.git
+cd open-contrib-scout
+npm ci
 npm run dev
 ```
 
@@ -92,7 +101,7 @@ Create a contribution plan and open **向仓库提问**. Try asking about a name
 
 ### Code navigation
 
-For TypeScript and JavaScript files, the server uses the TypeScript compiler API to identify top-level declarations and class methods. A query such as `Where is createBaseConfig defined in the source?` gives extra weight to chunks containing the declaration. Expand a result to jump directly to the symbol's GitHub line range. This works on the selected file excerpts only. It does not resolve imports or build a project-wide call graph.
+For TypeScript and JavaScript files, the server uses the TypeScript compiler API to identify top-level declarations and class methods. A query such as `Where is createBaseConfig defined in the source?` gives extra weight to chunks containing the declaration. Expand a result to jump directly to the symbol's GitHub line range. A [local repository index](docs/workflows.md#code-search-and-replay) can add up to four files and help find possible callers by name. Imports and dynamic dispatch remain unresolved.
 
 ### Retrieval and evaluation
 
@@ -126,6 +135,10 @@ Playwright downloads Chromium once with `npx playwright install chromium`. On Wi
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | API health check |
+| `GET` | `/api/models` | List configured chat model names |
+| `GET` | `/api/replay` | Read the bundled Express replay |
+| `POST` | `/api/index/search` | Search a local index by repository and query |
+| `POST` | `/api/plans/:id/forge` | Ask local Forge for a draft using a saved run ID |
 | `GET` | `/api/issues?q=&language=&minStars=` | Search and score public issues with an optional repository-star threshold |
 | `GET` | `/api/plans` | List local contribution plans |
 | `POST` | `/api/plans` | Run read-only repository research and save a validated plan |
@@ -133,6 +146,8 @@ Playwright downloads Chromium once with `npx playwright install chromium`. On Wi
 | `PATCH` | `/api/plans/:id/steps/:index` | Update a checklist step |
 
 ## Product boundaries and safety
+
+![Local plans, optional storage services, chat providers and connected tools](docs/maps/services-en.svg)
 
 - GitHub issue text is untrusted user-generated content. The app displays it as text and does not interpret it as privileged agent instructions.
 - A recommendation is grounded in issue metadata returned by GitHub. The current plan is a deterministic template, not a model-generated claim.

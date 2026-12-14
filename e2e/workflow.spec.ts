@@ -259,11 +259,40 @@ test("reviews historical misses and opens symbol evidence", async ({
   await page.goto("/#agent");
   await page.getByText(/历史 PR 回放/).click();
   await page.getByText(/conditional revalidation/).click();
-  await expect(page.getByText(/实际改动.*lib\/request.js.*req.fresh.js/)).toBeVisible();
+  await expect(
+    page.getByText(/实际改动.*lib\/request.js.*req.fresh.js/),
+  ).toBeVisible();
   await page.getByText(/代码索引 · 文件与调用关系/).click();
   await page.getByRole("button", { name: "查找定义与调用" }).click();
   await expect(page.getByText("lib/view.js L5")).toHaveAttribute(
     "href",
     /abcd\/lib\/view.js#L5/,
   );
+});
+
+test("explores bilingual diagrams with the keyboard and a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/#guide");
+  await page.getByRole("button", { name: /代码检索/ }).click();
+  const branch = page.getByRole("button", { name: /两路召回/ });
+  await branch.press("Enter");
+  await expect(branch).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".guide-detail a")).toHaveAttribute(
+    "href",
+    /rag\/retrieve.ts$/,
+  );
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator(".guide-detail")).toContainText("BM25");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /Evaluation/ }).click();
+  await page.getByRole("button", { name: /Misses/ }).click();
+  await page.getByRole("button", { name: "简体中文" }).click();
+  await expect(page.locator(".guide-detail")).toContainText("两例");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "进入仓库问答" }).click();
+  await expect(page).toHaveURL(/#agent/);
 });

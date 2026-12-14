@@ -1,5 +1,7 @@
 # Repository workflow
 
+[中文使用指南](workflows.zh-CN.md) · [English overview](../README.md)
+
 Use Node 24, Git and `npm ci`. Start the API and web app with `npm run dev`. Open **仓库问答** to inspect the historical replay even before creating a plan.
 
 ## Code search and replay
@@ -18,11 +20,15 @@ The [replay](../server/replay.ts) uses eight selected Express squash commits. It
 
 ## Models and recovery
 
+![Answers, one extra search, abstention and resuming generation](maps/agent-en.svg)
+
 Ollama runs local generation and embeddings. To enable an alternative chat provider, set SCOUT_CHAT_URL to its API base including any version path, SCOUT_CHAT_MODEL to its deployment ID and SCOUT_CHAT_KEY if needed. Select a Qwen or DeepSeek deployment supporting compatible chat completions and JSON object output. Selecting this provider in the UI sends the question and up to three snippets to that endpoint. Embeddings remain local.
 
 After retrieval, the agent can answer, abstain or request one more search. The checkpoint stores hits, scope, query, usage and round before generation. After a model failure or process restart use **从检查点恢复** with the same model. A new question supersedes the checkpoint. Resuming reissues generation and may incur another charge. Use **历史记录** for saved traces, latency, reported generation tokens, warnings and evidence. Embeddings and unreported usage are excluded. Use a single API process.
 
 ## Storage
+
+![Where plans, vectors and model context go](maps/services-en.svg)
 
 JSON is the default. For Compose set SCOUT_DB_PASSWORD in the ignored .env file to a unique URL-safe password. Start the services with `docker compose up -d`. Set SCOUT_DATABASE_URL to the PostgreSQL connection URI for user and database scout on loopback port 55432. Set SCOUT_REDIS_URL to redis://127.0.0.1:56379 and restart the API. This selects a separate store and leaves JSON plans intact.
 

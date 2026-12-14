@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  Network,
   ArrowUpRight,
   BadgeCheck,
   Bot,
@@ -27,6 +28,7 @@ import {
 import type { ContributionPlan, Issue } from "../../server/domain";
 import { AgentPanel } from "./AgentPanel";
 import { Replay } from "./Replay";
+import { Guide } from "./Guide";
 
 const API = "/api";
 const languages = [
@@ -40,8 +42,12 @@ const languages = [
 ];
 
 function App() {
-  const [tab, setTab] = useState<"discover" | "plans" | "agent">(
-    location.hash.startsWith("#agent") ? "agent" : "discover",
+  const [tab, setTab] = useState<"discover" | "plans" | "agent" | "guide">(
+    location.hash === "#guide"
+      ? "guide"
+      : location.hash.startsWith("#agent")
+        ? "agent"
+        : "discover",
   );
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("TypeScript");
@@ -115,9 +121,12 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (tab === "agent" && activePlan)
-      history.replaceState(null, "", "#agent/" + activePlan.id);
-    else if (tab !== "agent" && location.hash.startsWith("#agent"))
+    if (tab === "guide") history.replaceState(null, "", "#guide");
+    else if (tab === "agent") {
+      if (activePlan) history.replaceState(null, "", "#agent/" + activePlan.id);
+      else if (!location.hash.startsWith("#agent/"))
+        history.replaceState(null, "", "#agent");
+    } else if (location.hash.startsWith("#agent") || location.hash === "#guide")
       history.replaceState(null, "", location.pathname + location.search);
   }, [tab, activePlan]);
 
@@ -247,6 +256,15 @@ function App() {
           <span>仓库问答</span>
           <span className="nav-count">RAG</span>
         </button>
+        <button
+          className={`nav-item ${tab === "guide" ? "selected" : ""}`}
+          aria-label="项目图解"
+          title="项目图解"
+          onClick={() => setTab("guide")}
+        >
+          <Network size={17} />
+          <span>项目图解</span>
+        </button>
         <div className="sidebar-bottom">
           <div className="quota-card">
             <div className="quota-top">
@@ -289,7 +307,9 @@ function App() {
                 ? "发现任务"
                 : tab === "agent"
                   ? "仓库问答"
-                  : "贡献计划"}
+                  : tab === "guide"
+                    ? "项目图解"
+                    : "贡献计划"}
             </b>
           </div>
           <div className="top-actions">
@@ -310,7 +330,9 @@ function App() {
           </div>
         </header>
 
-        {tab === "discover" ? (
+        {tab === "guide" ? (
+          <Guide openAgent={() => setTab("agent")} />
+        ) : tab === "discover" ? (
           <>
             <section className="hero">
               <div className="hero-copy">

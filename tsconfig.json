@@ -6,5 +6,5 @@
     "noUnusedLocals": true, "noUnusedParameters": true, "noFallthroughCasesInSwitch": true,
     "types": ["vite/client", "vitest/globals", "node"]
   },
-  "include": ["src", "server"]
+  "include": ["src", "server", "scripts"]
 }
