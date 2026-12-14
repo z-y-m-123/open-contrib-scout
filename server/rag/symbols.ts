@@ -8,7 +8,7 @@ export interface SymbolSpan {
 
 // Parse in memory only. No project config, dependency resolution or code loading.
 export function definitions(path: string, text: string): SymbolSpan[] {
-  if (!/\.[cm]?[jt]sx?$/i.test(path) || text.length > 24000) return [];
+  if (!/\.[cm]?[jt]sx?$/i.test(path) || text.length > 200000) return [];
   try {
     const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
     const line = (pos: number) =>

@@ -8,8 +8,12 @@ import express, {
 import { resolve } from "node:path";
 import { z } from "zod";
 import { createPlan } from "./plan.js";
+import { preview } from "./forge.js";
+import { loadIndex, rankFiles, references } from "./rag/repository.js";
+import replay from "../docs/express-replay.json";
 import { ask } from "./rag/agent.js";
-import { ollama, type Models } from "./rag/ollama.js";
+import { ollama, compatible, type Models } from "./rag/ollama.js";
+import { Database } from "./rag/storage.js";
 import { researchRepositoryIssue } from "./research.js";
 import { rankIssues, type ScorableIssue } from "./scoring.js";
 import { JsonPlanStore, type PlanStore } from "./store.js";
@@ -23,7 +27,15 @@ export interface ServerOptions {
 
 export function createServer(options: ServerOptions = {}) {
   const app = express();
-  const store = options.store ?? new JsonPlanStore(process.env.PLAN_STORE_PATH);
+  const db =
+    !options.store && process.env.SCOUT_DATABASE_URL
+      ? new Database(
+          process.env.SCOUT_DATABASE_URL,
+          process.env.SCOUT_REDIS_URL,
+        )
+      : undefined;
+  const store =
+    options.store ?? db ?? new JsonPlanStore(process.env.PLAN_STORE_PATH);
   const fetcher = options.fetcher ?? fetch;
   const token = options.token ?? process.env.GITHUB_TOKEN;
 
@@ -181,17 +193,82 @@ export function createServer(options: ServerOptions = {}) {
   });
 
   const running = new Set<string>();
-  const models = options.models ?? ollama();
+  app.get("/api/replay", (_req, res) => res.json(replay));
+  app.post("/api/index/search", async (req, res) => {
+    const { repo, query } = z
+      .object({
+        repo: z
+          .string()
+          .max(180)
+          .regex(/^[\w.-]+\/[\w.-]+$/),
+        query: z.string().trim().min(1).max(320),
+      })
+      .parse(req.body);
+    const s = await loadIndex(repo);
+    if (!s)
+      return res
+        .status(404)
+        .json({ error: "请先用 index:code 建立该仓库的本地索引" });
+    res.json({
+      commit: s.commit,
+      files: s.files.length,
+      reused: s.reused,
+      skipped: s.skipped,
+      results: rankFiles(s, query)
+        .slice(0, 5)
+        .map(({ file, score }) => ({ name: file.name, score })),
+      references: references(s, query).slice(0, 50),
+    });
+  });
+  app.post("/api/plans/:id/forge", async (req, res) => {
+    const { runId } = z.object({ runId: z.string().uuid() }).parse(req.body);
+    const plan = await store.get(req.params.id);
+    const run = plan?.runs?.find((r) => r.id === runId);
+    if (!plan || !run) return res.status(404).json({ error: "Run not found" });
+    try {
+      res.json(await preview(plan.issue, run));
+    } catch {
+      res
+        .status(502)
+        .json({ error: "请先启动本机 Forge API（8787）和 Ollama。" });
+    }
+  });
+  const provider = options.models ?? ollama();
+  const models = db ? db.persistent(provider) : provider;
+  const remote =
+    process.env.SCOUT_CHAT_URL && process.env.SCOUT_CHAT_MODEL
+      ? compatible(
+          models,
+          process.env.SCOUT_CHAT_URL,
+          process.env.SCOUT_CHAT_MODEL,
+          process.env.SCOUT_CHAT_KEY ?? "",
+        )
+      : undefined;
+  app.get("/api/models", (_req, res) =>
+    res.json({ local: models.model, remote: remote?.model }),
+  );
   app.post("/api/plans/:id/ask", async (req, res) => {
-    const { question, localModel } = z
+    const { question, localModel, external, resume } = z
       .object({
         question: z.string().trim().min(2).max(320),
         localModel: z.boolean().default(false),
+        external: z.boolean().default(false),
+        resume: z.boolean().default(false),
       })
       .strict()
       .parse(req.body);
     const plan = await store.get(req.params.id);
     if (!plan) return res.status(404).json({ error: "Plan not found" });
+    const selected = external ? remote : localModel ? models : undefined;
+    if (external && !remote)
+      return res.status(400).json({ error: "未配置兼容模型" });
+    if (
+      resume &&
+      (!plan.checkpoint ||
+        plan.checkpoint.model !== selected?.model ||
+        question !== plan.checkpoint.question)
+    )
+      return res.status(409).json({ error: "请选择与检查点相同的模型和问题" });
     if (running.has(plan.id))
       return res.status(409).json({ error: "该计划正在检索，请稍后再试。" });
     running.add(plan.id);
@@ -199,13 +276,25 @@ export function createServer(options: ServerOptions = {}) {
       const run = await ask(plan, question, {
         fetcher,
         token,
-        models: localModel ? models : undefined,
+        models: selected,
+        resume: resume ? plan.checkpoint : undefined,
+        save: async (checkpoint) => {
+          const current = await store.get(plan.id);
+          if (current) await store.put({ ...current, checkpoint });
+        },
       });
       const latest = await store.get(plan.id);
       if (!latest) return res.status(404).json({ error: "Plan not found" });
       const updated = {
         ...latest,
-        runs: [run, ...(latest.runs ?? [])].slice(0, 8),
+        checkpoint:
+          run.trace.at(-1)?.tool === "model.failed"
+            ? latest.checkpoint
+            : undefined,
+        runs: [
+          run,
+          ...(latest.runs ?? []).filter((old) => old.id !== run.id),
+        ].slice(0, 8),
       };
       await store.put(updated);
       res.json({ plan: updated });
@@ -215,6 +304,8 @@ export function createServer(options: ServerOptions = {}) {
   });
 
   app.patch("/api/plans/:id/steps/:index", async (req, res, next) => {
+    if (running.has(req.params.id))
+      return res.status(409).json({ error: "该计划正在运行" });
     try {
       const index = Number(req.params.index);
       const input = z

@@ -50,6 +50,7 @@ export interface RepositoryResearch {
 }
 
 export interface ContributionPlan {
+  checkpoint?: import("./rag/agent.js").Checkpoint;
   runs?: import("./rag/agent.js").Run[];
   id: string;
   issue: Issue;

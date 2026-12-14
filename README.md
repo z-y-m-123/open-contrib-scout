@@ -6,6 +6,14 @@ OpenContrib Scout is an open-source contribution workbench for developers who wa
 
 > Local prototype. GitHub supplies public repository data. Optional Ollama models run on the API host. The agent cannot execute repository code, edit files or create pull requests.
 
+### Repository indexing and historical replay
+
+Scout ranked files against eight historical Express changes using each merge title and the source tree immediately before the change. Six cases found a relevant file in the first five. Macro Recall@5 was **0.750** and MRR@5 was **0.494**. [Inspect the predictions, misses and commits](docs/express-replay.json) or [reproduce the experiment](docs/workflows.md).
+
+![Express replay showing a missed change and the indexed file search](docs/lab.png)
+
+[Developer guide](docs/workflows.md) covers incremental indexing, the local MCP server, PostgreSQL and pgvector, Redis, provider settings, checkpoint recovery, Forge handoff and isolated patch tests.
+
 ### Repository Q&A
 
 ![Repository Q&A with a source citation, hybrid ranking scores and tool timings](docs/rag-preview.png)
@@ -28,7 +36,7 @@ Read-only repository research and evidence trace
 
 Forge is a project-aware coding assistant. OpenContrib Scout explores a different slice of the developer workflow: **contribution discovery and preparation across projects**. The hard product problem is choosing a task that is both useful and actionable, then making the handoff from discovery to a verified contribution legible. A `good first issue` label alone is not enough, so recommendations expose their public signals and uncertainty.
 
-The first version intentionally stops before code execution. This lets the project validate its ranking and planning loop before adding isolated workspaces, test execution, and PR creation. Future write-capable tools must run in an isolated environment, show a reviewable diff, and require explicit approval.
+The web app and MCP server are read-only with respect to source repositories. A separate local CLI previews a supplied patch and requires its review digest before running tests in Docker.
 
 ## Current workflow
 
@@ -91,7 +99,7 @@ For TypeScript and JavaScript files, the server uses the TypeScript compiler API
 1. Each request uses the saved issue and up to five related PR titles. For questions about overlapping work, only those saved titles are searched. Other questions can read a guide or README and up to three files, prioritizing paths in the issue. Files come from the current default branch recorded in the plan. A branch link may move after retrieval.
 2. Each file contributes up to 24 chunks of at most 720 characters and 18 lines, with two lines of overlap for longer chunks. Long lines are truncated. The server caches up to 512 embedding vectors in memory. Retrieval uses BM25 with bilingual query expansion, optional cosine similarity, reciprocal rank fusion and source and command heuristics.
 3. The model sees up to three passages. The server validates structured decisions, checks the cited span against source text and checks selected quoted values and identifiers. Unsupported outputs fall back to extracts. Exact matches alone cannot prove the answer follows from the text.
-4. The last eight runs per plan include source excerpts, queries, responses and tool timings in local plaintext. The model receives no GitHub token. The app uses the loopback Ollama API and should be run with local models and public data only.
+4. The last eight runs per plan include source excerpts, queries, responses and tool timings in local plaintext. The model receives no GitHub token. Use public data only. Selecting a configured external provider sends your question and retrieved passages to that endpoint.
 
 Run the [retriever evaluation](server/rag/evaluate.ts) with `npm run eval:rag` or add `-- --hybrid` to compare both configurations with Ollama.
 
@@ -146,10 +154,10 @@ Playwright downloads Chromium once with `npx playwright install chromium`. On Wi
 
 - [ ] Refine repository file relevance beyond issue-title keyword overlap
 - [ ] Add read-only commit and linked-issue evidence
-- [ ] Task checkpoint events and resumable run history
+- [x] Generation checkpoints and resumable model requests
 - [x] Local model, bounded follow-up retrieval and citation validation
 - [ ] User approval gate before creating a local isolated worktree
-- [ ] Sandboxed test execution with time, network, and resource limits
+- [x] Opt-in Docker tests with time, network and resource limits
 - [ ] Human-reviewed diff before any remote write or PR creation
 
 ### Evaluation

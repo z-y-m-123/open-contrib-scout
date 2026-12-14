@@ -12,15 +12,22 @@
     "test": "vitest run",
     "eval:rag": "tsx server/rag/evaluate.ts",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -b --pretty false"
+    "typecheck": "tsc -b --pretty false",
+    "index:code": "tsx server/index-code.ts",
+    "eval:pr": "tsx server/replay.ts",
+    "mcp": "tsx server/mcp.ts",
+    "review": "tsx server/review.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "cors": "^2.8.5",
     "dotenv": "^18.0.10",
     "express": "^5.1.0",
     "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "redis": "^6.4.0",
     "typescript": "~5.7.2",
     "zod": "^3.24.1"
   },
@@ -29,6 +36,7 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",

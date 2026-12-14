@@ -1,0 +1,14 @@
+name: scout-local
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: scout
+      POSTGRES_PASSWORD: ${SCOUT_DB_PASSWORD:?set SCOUT_DB_PASSWORD}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["scout-data:/var/lib/postgresql/data"]
+  cache:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:56379:6379"]
+volumes:
+  scout-data:

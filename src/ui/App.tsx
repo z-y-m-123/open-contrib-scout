@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { ContributionPlan, Issue } from "../../server/domain";
 import { AgentPanel } from "./AgentPanel";
+import { Replay } from "./Replay";
 
 const API = "/api";
 const languages = [
@@ -951,6 +952,7 @@ function PlansView({
           <Search size={15} /> 发现新任务
         </button>
       </div>
+      {agent && <Replay />}
       {plans.length === 0 ? (
         <div className="plans-empty">
           <div className="empty-orbit">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowUpRight,
   Bot,
@@ -21,18 +21,31 @@ export function AgentPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [localModel, setLocal] = useState(true);
+  const [remote, setRemote] = useState("");
+  const [external, setExternal] = useState(false);
+  useEffect(() => {
+    fetch("/api/models")
+      .then((r) => r.json())
+      .then((d) => setRemote(d.remote ?? ""))
+      .catch(() => {});
+  }, []);
   const [selected, setSelected] = useState("");
   const runs = plan.runs ?? [];
   const current = runs.find((r) => r.id === selected) ?? runs[0];
-  async function submit() {
-    if (busy || question.trim().length < 2) return;
+  async function submit(resume = false) {
+    if (busy || (!resume && question.trim().length < 2)) return;
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/plans/" + plan.id + "/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, localModel }),
+        body: JSON.stringify({
+          question: resume ? plan.checkpoint?.question : question,
+          localModel,
+          external,
+          resume,
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -69,15 +82,33 @@ export function AgentPanel({
           disabled={busy}
         />
         <div>
-          <label>
-            <input
-              type="checkbox"
-              checked={localModel}
+          {remote ? (
+            <select
+              aria-label="模型"
+              value={external ? "external" : localModel ? "local" : "none"}
               disabled={busy}
-              onChange={(e) => setLocal(e.target.checked)}
-            />{" "}
-            本机 Ollama · 向量检索与生成
-          </label>
+              onChange={(e) => {
+                setLocal(e.target.value === "local");
+                setExternal(e.target.value === "external");
+              }}
+            >
+              <option value="local">本机 Ollama</option>
+              <option value="none">仅关键词</option>
+              <option value="external">
+                发送问题与片段至已配置的 {remote}
+              </option>
+            </select>
+          ) : (
+            <label>
+              <input
+                type="checkbox"
+                checked={localModel}
+                disabled={busy}
+                onChange={(e) => setLocal(e.target.checked)}
+              />{" "}
+              本机 Ollama · 向量检索与生成
+            </label>
+          )}
           <button
             className="button-search"
             disabled={busy || question.trim().length < 2}
@@ -102,13 +133,22 @@ export function AgentPanel({
           </button>
         ))}
       </div>
+      {plan.checkpoint && (
+        <button
+          disabled={busy}
+          className="button-outline"
+          onClick={() => void submit(true)}
+        >
+          从检查点恢复 · {plan.checkpoint.model} · {plan.checkpoint.question}
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
       {busy ? (
         <p role="status">
           正在读取仓库文件并查找相关原文，首次加载模型可能需要一些时间。
         </p>
       ) : current ? (
-        <Result key={current.id} run={current} />
+        <Result key={current.id} run={current} planId={plan.id} />
       ) : (
         <p>
           提问后会显示匹配的原文、来源和工具调用记录。关闭模型后只做关键词检索。每个计划在本机保留最近
@@ -135,7 +175,22 @@ export function AgentPanel({
   );
 }
 
-function Result({ run: r }: { run: Run }) {
+function Result({ run: r, planId }: { run: Run; planId: string }) {
+  const [spec, setSpec] = useState("");
+  async function preview() {
+    setSpec("正在连接本机 Forge…");
+    try {
+      const response = await fetch("/api/plans/" + planId + "/forge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId: r.id }),
+      });
+      const payload = await response.json();
+      setSpec(response.ok ? JSON.stringify(payload, null, 2) : payload.error);
+    } catch {
+      setSpec("无法连接 Forge");
+    }
+  }
   const cited = r.source ? r.hits[r.source - 1] : null;
   return (
     <article aria-live="polite">
@@ -143,7 +198,7 @@ function Result({ run: r }: { run: Run }) {
         <b>
           {
             {
-              answered: "本机模型回答",
+              answered: "模型回答",
               extracts: "原文检索",
               insufficient: "证据不足",
             }[r.mode]
@@ -153,6 +208,12 @@ function Result({ run: r }: { run: Run }) {
         {(r.durationMs / 1000).toFixed(2)} s
       </div>
       <h3>{r.question}</h3>
+      {r.usage && (
+        <small>
+          生成用量 · 输入 {r.usage.input} / 输出 {r.usage.output}{" "}
+          tokens（仅统计模型返回的用量）
+        </small>
+      )}
       <p>{r.answer}</p>
       {cited && (
         <blockquote>
@@ -212,6 +273,10 @@ function Result({ run: r }: { run: Run }) {
           使用创建计划时的快照
         </small>
       </details>
+      <button className="button-outline" onClick={() => void preview()}>
+        发送到本机 Forge 预览任务 · Ollama
+      </button>
+      {spec && <pre>{spec}</pre>}
     </article>
   );
 }

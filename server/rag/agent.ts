@@ -3,8 +3,27 @@ import type { ContributionPlan } from "../domain.js";
 import { chunk, retrieve, route, type Hit } from "./retrieve.js";
 import { sources } from "./sources.js";
 import { decision, type Models } from "./ollama.js";
+import { loadIndex, indexedPassages } from "./repository.js";
+
+export interface Checkpoint {
+  scope: import("./retrieve.js").Passage[];
+  warnings: string[];
+  stage: "generate";
+  id: string;
+  question: string;
+  round: number;
+  query: string;
+  model: string;
+  hits: Hit[];
+  trace: Run["trace"];
+  usage: { input: number; output: number };
+  documents: number;
+  chunks: number;
+}
 
 export interface Run {
+  usage?: { input: number; output: number };
+  state?: "complete" | "degraded" | "abstained";
   id: string;
   question: string;
   at: string;
@@ -23,11 +42,20 @@ export interface Run {
 export async function ask(
   plan: ContributionPlan,
   question: string,
-  options: { fetcher: typeof fetch; token?: string; models?: Models },
+  options: {
+    fetcher: typeof fetch;
+    token?: string;
+    models?: Models;
+    resume?: Checkpoint;
+    save?: (state: Checkpoint) => Promise<void>;
+  },
 ): Promise<Run> {
   const start = Date.now();
-  const trace: Run["trace"] = [];
-  const warnings: string[] = [];
+  const resume = options.resume;
+  const id = resume?.id ?? randomUUID();
+  const usage = { ...(resume?.usage ?? { input: 0, output: 0 }) };
+  const trace: Run["trace"] = [...(resume?.trace ?? [])];
+  const warnings: string[] = [...(resume?.warnings ?? [])];
   let checkpoint = start;
   function record(tool: string, detail: string) {
     const now = Date.now();
@@ -35,26 +63,30 @@ export async function ask(
     checkpoint = now;
   }
   const intent = route(question);
-  const { docs, failed } = await sources(
-    plan,
-    options.fetcher,
-    options.token,
-    intent === "pr",
-  );
+  const { docs, failed } = resume
+    ? { docs: [], failed: 0 }
+    : await sources(plan, options.fetcher, options.token, intent === "pr");
   if (failed)
     warnings.push(failed + " 个文件未能读取，仅使用其余资料和已保存的快照。");
+  const snapshot =
+    intent === "pr" ? undefined : await loadIndex(plan.issue.repo);
   const passages = docs.flatMap(chunk);
-  record(
-    intent === "pr" ? "snapshot.pr" : "github.read",
-    docs.map((d) => d.name).join(" · ") || "当前计划没有已记录的相关 PR",
-  );
-  const scope =
-    intent === "pr"
+  if (resume) record("checkpoint.resume", "恢复模型调用，复用已保存的检索结果");
+  else
+    record(
+      intent === "pr" ? "snapshot.pr" : "github.read",
+      docs.map((d) => d.name).join(" · ") || "当前计划没有已记录的相关 PR",
+    );
+  const base =
+    resume?.scope ??
+    (intent === "pr"
       ? passages
       : passages.filter(
           (p) => p.kind !== "pr" || /\bPR\b|pull request/i.test(question),
-        );
+        ));
   const models = options.models;
+  let documents = resume?.documents ?? docs.length,
+    chunks = resume?.chunks ?? passages.length;
   let hits: Hit[] = [];
   const finish = (
     mode: Run["mode"],
@@ -62,7 +94,14 @@ export async function ask(
     source?: number,
     quote?: string,
   ): Run => ({
-    id: randomUUID(),
+    id,
+    usage,
+    state:
+      mode === "insufficient"
+        ? "abstained"
+        : warnings.length
+          ? "degraded"
+          : "complete",
     question,
     at: new Date(start).toISOString(),
     durationMs: Date.now() - start,
@@ -72,8 +111,8 @@ export async function ask(
     quote,
     hits,
     trace,
-    documents: docs.length,
-    chunks: passages.length,
+    documents,
+    chunks,
     warnings,
   });
   const insufficient = () =>
@@ -81,40 +120,77 @@ export async function ask(
       "insufficient",
       "当前资料不足以回答。可补充文件名或函数名，或打开原始 Issue 核实。",
     );
-  let query = question;
+  let query = resume?.query ?? question;
   let embed = models?.embed;
   // Allow one model-directed follow-up search. Neither tool can modify the repository.
-  for (let round = 0; round < 2; round++) {
-    try {
-      hits = await retrieve(scope, query, embed, intent);
-    } catch {
-      warnings.push("向量模型不可用，已改用 BM25 关键词检索。");
-      embed = undefined;
-      hits = await retrieve(scope, query, undefined, intent);
+  for (let round = resume?.round ?? 0; round < 2; round++) {
+    if (resume && round === resume.round) hits = resume.hits;
+    else {
+      const indexed = snapshot ? indexedPassages(snapshot, query) : [];
+      const names = new Set(indexed.map((p) => p.name));
+      const scope = [...base.filter((p) => !names.has(p.name)), ...indexed];
+      documents = new Set(scope.map((p) => p.name)).size;
+      chunks = scope.length;
+      if (snapshot)
+        record(
+          "index.code",
+          snapshot.commit.slice(0, 8) +
+            " · " +
+            snapshot.files.length +
+            " 个文件 · " +
+            [...names].join(" · "),
+        );
+      try {
+        hits = await retrieve(scope, query, embed, intent);
+      } catch {
+        warnings.push("向量模型不可用，已改用 BM25 关键词检索。");
+        embed = undefined;
+        hits = await retrieve(scope, query, undefined, intent);
+      }
+      record(
+        "index.search",
+        (embed ? "BM25 + " + models?.embedding + " · RRF" : "BM25") +
+          " · " +
+          query +
+          " → " +
+          hits.length +
+          " 条",
+      );
     }
-    record(
-      "index.search",
-      (embed ? "BM25 + " + models?.embedding + " · RRF" : "BM25") +
-        " · " +
-        query +
-        " → " +
-        hits.length +
-        " 条",
-    );
     if (!hits.length) return insufficient();
     if (!models) break;
+    await options.save?.(
+      structuredClone({
+        stage: "generate" as const,
+        id,
+        question,
+        round,
+        query,
+        model: models.model,
+        hits,
+        trace,
+        usage,
+        documents,
+        chunks,
+        scope: base,
+        warnings,
+      }),
+    );
     let output;
     try {
       output = decision.safeParse(
-        await models.generate(question, hits, round === 1),
+        await models.generate(question, hits, round === 1, (input, output) => {
+          usage.input += input;
+          usage.output += output;
+        }),
       );
     } catch {
-      warnings.push("本机生成模型不可用或输出异常，仅展示检索结果。");
-      record("ollama.chat", models.model + " · 调用失败");
+      warnings.push("生成模型不可用或输出异常，可以从检查点恢复。");
+      record("model.failed", models.model + " · 调用失败");
       break;
     }
     record(
-      "ollama.chat",
+      models.transport === "compatible" ? "compatible.chat" : "ollama.chat",
       models.model + " · " + (output.success ? output.data.action : "格式无效"),
     );
     if (!output.success) {

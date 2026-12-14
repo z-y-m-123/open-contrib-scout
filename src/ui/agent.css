@@ -150,3 +150,48 @@
 .plan-workspace-head > div {
   min-width: 0;
 }
+
+.lab {
+  margin: 0 0 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.lab details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.lab details details {
+  margin: 5px 0;
+  padding: 8px;
+}
+.lab summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.lab a,
+.lab summary span,
+.lab b {
+  color: var(--teal);
+  margin-right: 10px;
+}
+.lab summary span {
+  margin-left: 10px;
+}
+.lab form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lab input,
+.rag-panel select {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  padding: 6px;
+  border-radius: 6px;
+}

@@ -238,3 +238,32 @@ test("shows a cited answer, trace and history after a mobile refresh", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("reviews historical misses and opens symbol evidence", async ({
+  page,
+}) => {
+  await page.route("**/api/index/search", (route) =>
+    route.fulfill({
+      json: {
+        commit: "abcd",
+        files: 12,
+        reused: 10,
+        skipped: 0,
+        results: [{ name: "lib/view.js", score: 4 }],
+        references: [
+          { file: "lib/view.js", kind: "definition", line: 5, name: "render" },
+        ],
+      },
+    }),
+  );
+  await page.goto("/#agent");
+  await page.getByText(/历史 PR 回放/).click();
+  await page.getByText(/conditional revalidation/).click();
+  await expect(page.getByText(/实际改动.*lib\/request.js.*req.fresh.js/)).toBeVisible();
+  await page.getByText(/代码索引 · 文件与调用关系/).click();
+  await page.getByRole("button", { name: "查找定义与调用" }).click();
+  await expect(page.getByText("lib/view.js L5")).toHaveAttribute(
+    "href",
+    /abcd\/lib\/view.js#L5/,
+  );
+});

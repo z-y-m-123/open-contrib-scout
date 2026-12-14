@@ -47,6 +47,34 @@ const models: Models = {
 };
 
 describe("retrieval and generation", () => {
+  it("resumes generation without repeating GitHub or vector calls", async () => {
+    let checkpoint: import("./agent.js").Checkpoint | undefined;
+    const failed = await ask(plan, "keyboard", {
+      fetcher,
+      models: {
+        ...models,
+        generate: async () => {
+          throw Error("offline");
+        },
+      },
+      save: async (state) => {
+        checkpoint = state;
+      },
+    });
+    expect(failed.state).toBe("degraded");
+    expect(checkpoint?.stage).toBe("generate");
+    const fetchAgain = vi.fn(),
+      embedAgain = vi.fn();
+    const resumed = await ask(plan, "keyboard", {
+      fetcher: fetchAgain,
+      models: { ...models, embed: embedAgain },
+      resume: checkpoint,
+    });
+    expect(resumed.id).toBe(failed.id);
+    expect(resumed.mode).toBe("answered");
+    expect(fetchAgain).not.toHaveBeenCalled();
+    expect(embedAgain).not.toHaveBeenCalled();
+  });
   it("ranks a declaration above repeated call sites and preserves its location", async () => {
     const doc = {
       kind: "code" as const,

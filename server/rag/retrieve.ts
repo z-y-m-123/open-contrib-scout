@@ -132,7 +132,9 @@ export function route(question: string): Document["kind"] | undefined {
     return "code";
 }
 
-export type Embed = (texts: string[]) => Promise<number[][]>;
+export type Embed = ((texts: string[]) => Promise<number[][]>) & {
+  similarity?: (texts: string[]) => Promise<number[]>;
+};
 
 export async function retrieve(
   passages: Passage[],
@@ -162,19 +164,27 @@ export async function retrieve(
     return { ...p, bm25 };
   });
   if (embed && passages.length) {
-    const [q, ...vectors] = await embed([
-      query,
-      ...passages.map((p) => p.name + "\n" + p.text),
-    ]);
-    if (!q?.length || vectors.length !== hits.length)
-      throw new Error("Missing vectors");
-    const norm = (a: number[]) => Math.hypot(...a);
-    vectors.forEach((v, i) => {
-      const scale = norm(q) * norm(v);
-      if (v.length !== q.length || !scale || !Number.isFinite(scale))
-        throw new Error("Invalid vectors");
-      hits[i].cosine = v.reduce((sum, x, j) => sum + x * q[j], 0) / scale;
-    });
+    const inputs = [query, ...passages.map((p) => p.name + "\n" + p.text)];
+    if (embed.similarity) {
+      const scores = await embed.similarity(inputs);
+      if (
+        scores.length !== hits.length ||
+        scores.some((x) => !Number.isFinite(x))
+      )
+        throw Error("Missing scores");
+      scores.forEach((score, i) => (hits[i].cosine = score));
+    } else {
+      const [q, ...vectors] = await embed(inputs);
+      if (!q?.length || vectors.length !== hits.length)
+        throw new Error("Missing vectors");
+      const norm = (a: number[]) => Math.hypot(...a);
+      vectors.forEach((v, i) => {
+        const scale = norm(q) * norm(v);
+        if (v.length !== q.length || !scale || !Number.isFinite(scale))
+          throw new Error("Invalid vectors");
+        hits[i].cosine = v.reduce((sum, x, j) => sum + x * q[j], 0) / scale;
+      });
+    }
   }
   const lexical = hits
     .filter((h) => h.bm25 > 0)

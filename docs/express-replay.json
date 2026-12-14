@@ -1,0 +1,162 @@
+{
+  "dataset": "expressjs/express • squash subject to changed JS files",
+  "recallAt5": 0.75,
+  "mrrAt5": 0.49375,
+  "rows": [
+    {
+      "title": "Remove duplicate tests in res.location and res.jsonp (#6996)",
+      "commit": "9c85a25c02e83ad16e1561d02c8ede652f0ef15b",
+      "base": "1140301f6a0ed5a05bc1ef38d48294f75a49580c",
+      "files": 141,
+      "predicted": [
+        "lib/response.js",
+        "test/res.jsonp.js",
+        "test/res.location.js",
+        "lib/express.js",
+        "test/res.download.js"
+      ],
+      "expected": [
+        "test/res.jsonp.js",
+        "test/res.location.js"
+      ],
+      "rank": 2,
+      "recall": 1
+    },
+    {
+      "title": "test: include edge case tests for `res.type()` (#7037)",
+      "commit": "b4ab7d65d7724d9309b6faaaf82ad492da2a6d35",
+      "base": "c4cc78bdf55ae657536239aad2077425f7d79045",
+      "files": 141,
+      "predicted": [
+        "lib/response.js",
+        "test/express.json.js",
+        "test/express.static.js",
+        "test/res.type.js",
+        "test/res.jsonp.js"
+      ],
+      "expected": [
+        "test/res.type.js"
+      ],
+      "rank": 4,
+      "recall": 1
+    },
+    {
+      "title": "Improve error logging by logging full error object (#6464)",
+      "commit": "90ec6206d3275fdf2787f2028c6f48a2d92e8042",
+      "base": "cb19f04170fc815321d40dcd3bc620ae03c828cd",
+      "files": 141,
+      "predicted": [
+        "examples/error/index.js",
+        "examples/web-service/index.js",
+        "lib/response.js",
+        "examples/error-pages/index.js",
+        "lib/application.js"
+      ],
+      "expected": [
+        "lib/application.js"
+      ],
+      "rank": 5,
+      "recall": 1
+    },
+    {
+      "title": "fix: replace deprecated trimRight() with trimEnd() (#7265)",
+      "commit": "9d8223d92ee81137a50a28eb6ad55a096791091d",
+      "base": "90ec6206d3275fdf2787f2028c6f48a2d92e8042",
+      "files": 141,
+      "predicted": [
+        "lib/request.js",
+        "examples/markdown/index.js",
+        "examples/view-constructor/index.js",
+        "lib/response.js",
+        "test/app.engine.js"
+      ],
+      "expected": [
+        "lib/request.js"
+      ],
+      "rank": 1,
+      "recall": 1
+    },
+    {
+      "title": "fix(res.send): add Content-Length header only if Transfer-Encoding is not present (#4893)",
+      "commit": "18e5985b8a9d5e8423db0a9121f22bdaecd5b120",
+      "base": "59e205a57a04fced6bb7b8ec0b5dec29461a9996",
+      "files": 141,
+      "predicted": [
+        "lib/response.js",
+        "lib/request.js",
+        "test/express.json.js",
+        "test/res.send.js",
+        "test/res.format.js"
+      ],
+      "expected": [
+        "lib/response.js",
+        "test/res.send.js"
+      ],
+      "rank": 1,
+      "recall": 1
+    },
+    {
+      "title": "feat: allow conditional revalidation for QUERY requests (#7366)",
+      "commit": "ae6dd37680e3a00618d6c8a3e522f0ee4eeba1a4",
+      "base": "ba006766fb964571723138708eacaba0f55759cd",
+      "files": 141,
+      "predicted": [
+        "test/express.static.js",
+        "test/req.query.js",
+        "examples/static-files/index.js",
+        "test/app.options.js",
+        "test/res.download.js"
+      ],
+      "expected": [
+        "lib/request.js",
+        "test/req.fresh.js"
+      ],
+      "rank": 0,
+      "recall": 0
+    },
+    {
+      "title": "fix(res.send): preserve ETag generation with Transfer-Encoding (#7459)",
+      "commit": "9a34acf03cb818ff3f8bc40e44176e277a25cbb9",
+      "base": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8",
+      "files": 141,
+      "predicted": [
+        "lib/response.js",
+        "test/res.send.js",
+        "test/res.sendFile.js",
+        "test/req.acceptsEncodings.js",
+        "test/express.json.js"
+      ],
+      "expected": [
+        "lib/response.js",
+        "test/res.send.js"
+      ],
+      "rank": 1,
+      "recall": 1
+    },
+    {
+      "title": "test: expand coverage for request, response and view behavior (#7112)",
+      "commit": "1c6f1b0fe4000977b9a7b4f34097e4d527dd9824",
+      "base": "0dee2c52c7c873498f8ed7d8ee4ddd0a04d3ada8",
+      "files": 141,
+      "predicted": [
+        "test/app.response.js",
+        "examples/route-separation/user.js",
+        "test/app.options.js",
+        "test/res.status.js",
+        "test/exports.js"
+      ],
+      "expected": [
+        "test/app.listen.js",
+        "test/app.render.js",
+        "test/req.is.js",
+        "test/res.append.js",
+        "test/res.jsonp.js",
+        "test/res.render.js",
+        "test/res.sendFile.js",
+        "test/view.js"
+      ],
+      "rank": 0,
+      "recall": 0
+    }
+  ]
+}
