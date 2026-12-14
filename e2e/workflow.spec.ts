@@ -1,0 +1,190 @@
+import { expect, test } from "@playwright/test";
+
+const issue = {
+  id: 721001,
+  number: 48,
+  title: "Add keyboard navigation to the command palette",
+  body: "When using the command palette, keyboard users cannot move between the results. The expected behavior is that arrow keys move focus and Enter selects the current item. Please add a regression test as well. ".repeat(
+    2,
+  ),
+  url: "https://github.com/very-long-github-owner/example-repository-name-that-needs-truncation/issues/48",
+  repo: "very-long-github-owner/example-repository-name-that-needs-truncation",
+  repoUrl:
+    "https://github.com/very-long-github-owner/example-repository-name-that-needs-truncation",
+  author: "maintainer",
+  createdAt: "2026-12-02T00:00:00.000Z",
+  updatedAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+  comments: 4,
+  labels: ["good first issue", "accessibility"],
+  language: "TypeScript",
+  score: 82,
+  reasons: ["标记为适合初次贡献", "最近两周内有更新", "标题描述了具体改动方向"],
+};
+const secondIssue = {
+  ...issue,
+  id: 721002,
+  number: 49,
+  title: "Document the plugin lifecycle for new contributors",
+  labels: ["help wanted", "documentation"],
+};
+
+test.beforeEach(async ({ page }) => {
+  let plans: Array<Record<string, any>> = [];
+  await page.route("**/api/issues?**", (route) =>
+    route.fulfill({
+      json: { issues: [issue, secondIssue], total: 2, source: "test fixture" },
+    }),
+  );
+  await page.route("**/api/plans**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET") return route.fulfill({ json: { plans } });
+    if (request.method() === "POST") {
+      const input = request.postDataJSON() as {
+        issue: typeof issue;
+        skill: string;
+        goal: string;
+      };
+      const plan = {
+        id: "test-plan-1",
+        issue: input.issue,
+        skill: input.skill,
+        goal: input.goal,
+        createdAt: new Date().toISOString(),
+        summary: `Contribution plan for ${input.issue.repo}`,
+        warnings: [],
+        evidence: [
+          { label: "Issue", value: input.issue.title, url: input.issue.url },
+        ],
+        steps: [
+          "Confirm task is available",
+          "Read contribution guide",
+          "Find source and tests",
+          "Make a minimal change",
+          "Run checks and review diff",
+        ].map((title) => ({
+          title,
+          detail: `Verify ${title.toLowerCase()}.`,
+          status: "todo",
+        })),
+        research: {
+          refreshedAt: new Date().toISOString(),
+          issueState: "open",
+          issueUpdatedAt: input.issue.updatedAt,
+          repositoryArchived: false,
+          defaultBranch: "main",
+          trace: [
+            {
+              id: 1,
+              type: "tool.completed",
+              tool: "github.get_issue",
+              summary: "Refreshed issue status.",
+              at: new Date().toISOString(),
+            },
+            {
+              id: 2,
+              type: "tool.completed",
+              tool: "github.get_repository",
+              summary: "Read repository status.",
+              at: new Date().toISOString(),
+            },
+          ],
+          evidence: [],
+          warnings: [],
+          relatedPullRequests: [],
+          candidateFiles: [],
+          contributionGuide: {
+            path: "CONTRIBUTING.md",
+            excerpt: "Run tests before submitting.",
+            url: "https://github.com/example/repo/blob/main/CONTRIBUTING.md",
+          },
+        },
+      };
+      plans = [plan];
+      return route.fulfill({ status: 201, json: { plan } });
+    }
+    if (request.method() === "PATCH") {
+      const match = /\/api\/plans\/[^/]+\/steps\/(\d+)$/.exec(url.pathname);
+      if (!match || !plans[0])
+        return route.fulfill({ status: 404, json: { error: "Not found" } });
+      plans[0].steps[Number(match[1])].status = request.postDataJSON<{
+        status: "todo" | "done";
+      }>().status;
+      return route.fulfill({ json: { plan: plans[0] } });
+    }
+    return route.fulfill({ status: 405, json: { error: "Unsupported" } });
+  });
+});
+
+test("creates a contribution plan, updates a checklist, and restores it after refresh", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".issue-card")).toHaveCount(2);
+  await expect(
+    page.getByText("Add keyboard navigation to the command palette").first(),
+  ).toBeVisible();
+
+  await page.locator(".plan-cta").click();
+  await page.getByLabel("你熟悉的技术栈").fill("TypeScript / React");
+  await page
+    .getByLabel("你希望完成什么")
+    .fill("Add keyboard behavior and a regression test");
+  await page.getByRole("button", { name: "运行侦察并保存计划" }).click();
+  await expect(page.locator(".step-row")).toHaveCount(5);
+  await expect(page.locator(".research-panel")).toContainText("2 次工具调用");
+
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        response.url().includes("/api/plans/"),
+    ),
+    page.locator(".step-row").first().click(),
+  ]);
+  await expect(page.locator(".step-done")).toHaveCount(1);
+
+  await page.reload();
+  await page.locator(".nav-item").nth(1).click();
+  await expect(page.locator(".plan-workspace")).toBeVisible();
+  await expect(page.locator(".step-done")).toHaveCount(1);
+  await expect(page.getByText("证据来源")).toBeVisible();
+});
+
+test("keeps the discovery page within a narrow mobile viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".issue-card")).toHaveCount(2);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await expect(page.locator(".detail-panel")).toBeVisible();
+});
+
+test("applies label filters to the visible issue shortlist", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".issue-card")).toHaveCount(2);
+  await page.locator(".button-filter").click();
+  await page.getByLabel("仅看 good first issue").check();
+  await expect(page.locator(".issue-card")).toHaveCount(1);
+  await expect(page.locator(".issue-card")).toContainText(
+    "Add keyboard navigation",
+  );
+});
+
+test("supports searching for issues in high-star repositories", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("仓库最低 Star 数").selectOption("5000");
+  const search = page.waitForRequest((request) =>
+    request.url().includes("minStars=5000"),
+  );
+  await page.getByRole("button", { name: "搜索" }).click();
+  expect((await search).url()).toContain("minStars=5000");
+  await expect(page.locator(".issue-card")).toHaveCount(2);
+});
