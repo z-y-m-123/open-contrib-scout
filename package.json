@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build",
     "start": "tsx server/index.ts",
     "test": "vitest run",
+    "eval:rag": "tsx server/rag/evaluate.ts",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b --pretty false"
   },

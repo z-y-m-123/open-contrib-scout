@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import type { ContributionPlan, Issue } from "../../server/domain";
+import { AgentPanel } from "./AgentPanel";
 
 const API = "/api";
 const languages = [
@@ -38,7 +39,9 @@ const languages = [
 ];
 
 function App() {
-  const [tab, setTab] = useState<"discover" | "plans">("discover");
+  const [tab, setTab] = useState<"discover" | "plans" | "agent">(
+    location.hash.startsWith("#agent") ? "agent" : "discover",
+  );
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("TypeScript");
   const [minStars, setMinStars] = useState("0");
@@ -90,7 +93,15 @@ function App() {
       const data = await response.json();
       if (response.ok) {
         setPlans(data.plans);
-        setActivePlan((current) => current ?? data.plans[0] ?? null);
+        setActivePlan(
+          (current) =>
+            current ??
+            data.plans.find(
+              (p: ContributionPlan) => p.id === location.hash.split("/")[1],
+            ) ??
+            data.plans[0] ??
+            null,
+        );
       }
     } catch {
       /* preserve the current view when local storage is unavailable */
@@ -101,6 +112,13 @@ function App() {
     void fetchIssues();
     void fetchPlans();
   }, []);
+
+  useEffect(() => {
+    if (tab === "agent" && activePlan)
+      history.replaceState(null, "", "#agent/" + activePlan.id);
+    else if (tab !== "agent" && location.hash.startsWith("#agent"))
+      history.replaceState(null, "", location.pathname + location.search);
+  }, [tab, activePlan]);
 
   const stats = useMemo(
     () => ({
@@ -187,9 +205,9 @@ function App() {
           </div>
           <div>
             <div className="brand-name">
-              contrib<span>flow</span>
+              OpenContrib <span>Scout</span>
             </div>
-            <div className="brand-caption">OPEN SOURCE, IN MOTION</div>
+            <div className="brand-caption">OPEN SOURCE RESEARCH</div>
           </div>
         </div>
         <div className="workspace-switch">
@@ -220,12 +238,13 @@ function App() {
           )}
         </button>
         <button
-          className="nav-item"
-          onClick={() => setToast("评估看板正在规划中")}
+          className={`nav-item ${tab === "agent" ? "selected" : ""}`}
+          aria-label="仓库问答"
+          onClick={() => setTab("agent")}
         >
-          <Activity size={17} />
-          <span>贡献数据</span>
-          <span className="soon">SOON</span>
+          <Bot size={17} />
+          <span>仓库问答</span>
+          <span className="nav-count">RAG</span>
         </button>
         <div className="sidebar-bottom">
           <div className="quota-card">
@@ -264,15 +283,22 @@ function App() {
           <div className="breadcrumbs">
             <span>个人工作区</span>
             <ChevronRight size={14} />
-            <b>{tab === "discover" ? "发现任务" : "贡献计划"}</b>
+            <b>
+              {tab === "discover"
+                ? "发现任务"
+                : tab === "agent"
+                  ? "仓库问答"
+                  : "贡献计划"}
+            </b>
           </div>
           <div className="top-actions">
             <div className="live-label">
-              <span className="live-dot" /> GitHub 实时数据
+              <span className="live-dot" />{" "}
+              {tab === "discover" ? "GitHub 搜索" : "本机工作区"}
             </div>
             <a
               className="github-link"
-              href="https://github.com"
+              href="https://github.com/z-y-m-123/open-contrib-scout"
               target="_blank"
               rel="noreferrer"
             >
@@ -766,6 +792,16 @@ function App() {
           </>
         ) : (
           <PlansView
+            agent={tab === "agent"}
+            onAgent={() => setTab("agent")}
+            onUpdate={(updated) => {
+              setPlans((current) =>
+                current.map((p) => (p.id === updated.id ? updated : p)),
+              );
+              setActivePlan((current) =>
+                current?.id === updated.id ? updated : current,
+              );
+            }}
             plans={plans}
             activePlan={activePlan}
             onSelect={setActivePlan}
@@ -878,6 +914,9 @@ function App() {
 }
 
 function PlansView({
+  agent,
+  onAgent,
+  onUpdate,
   plans,
   activePlan,
   onSelect,
@@ -885,6 +924,9 @@ function PlansView({
   onDiscover,
 }: {
   plans: ContributionPlan[];
+  agent: boolean;
+  onAgent: () => void;
+  onUpdate: (plan: ContributionPlan) => void;
   activePlan: ContributionPlan | null;
   onSelect: (plan: ContributionPlan) => void;
   onToggle: (plan: ContributionPlan, index: number) => void;
@@ -893,12 +935,17 @@ function PlansView({
   return (
     <section className="plans-page">
       <div className="section-kicker">
-        YOUR WORKSPACE <span>·</span> 持久保存于本机
+        {agent ? "REPOSITORY AGENT" : "YOUR WORKSPACE"} <span>·</span>{" "}
+        持久保存于本机
       </div>
       <div className="plans-title-row">
         <div>
-          <h1>贡献计划</h1>
-          <p>拆解任务、核对证据、记录进度。每一步由你确认。</p>
+          <h1>{agent ? "仓库问答" : "贡献计划"}</h1>
+          <p>
+            {agent
+              ? "选择一条贡献计划，检索 Issue、相关 PR 标题和仓库文件。"
+              : "拆解任务、核对证据、记录进度。每一步由你确认。"}
+          </p>
         </div>
         <button className="button-outline" onClick={onDiscover}>
           <Search size={15} /> 发现新任务
@@ -940,12 +987,20 @@ function PlansView({
               </button>
             ))}
           </div>
-          {activePlan && (
-            <PlanDetail
-              plan={activePlan}
-              onToggle={(index) => onToggle(activePlan, index)}
-            />
-          )}
+          {activePlan &&
+            (agent ? (
+              <AgentPanel
+                key={activePlan.id}
+                plan={activePlan}
+                onUpdate={onUpdate}
+              />
+            ) : (
+              <PlanDetail
+                onAgent={onAgent}
+                plan={activePlan}
+                onToggle={(index) => onToggle(activePlan, index)}
+              />
+            ))}
         </div>
       )}
     </section>
@@ -953,10 +1008,12 @@ function PlansView({
 }
 
 function PlanDetail({
+  onAgent,
   plan,
   onToggle,
 }: {
   plan: ContributionPlan;
+  onAgent: () => void;
   onToggle: (index: number) => void;
 }) {
   return (
@@ -989,6 +1046,9 @@ function PlanDetail({
           <p>{plan.summary}</p>
         </div>
       </div>
+      <button className="button-search" onClick={onAgent}>
+        <Bot size={15} /> 向仓库提问
+      </button>
       {plan.research && <ResearchPanel research={plan.research} />}
       {plan.warnings.length > 0 && (
         <div className="warning-box">

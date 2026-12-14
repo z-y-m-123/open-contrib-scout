@@ -1,0 +1,152 @@
+.plan-list,
+.plan-list-item,
+.plan-workspace,
+.rag-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rag-panel {
+  padding: clamp(14px, 2vw, 28px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.rag-panel header,
+.rag-panel form div,
+.rag-prompts,
+.rag-panel label,
+.rag-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rag-panel header,
+.rag-panel a,
+.rag-meta b {
+  color: var(--teal);
+  font-weight: 600;
+}
+.rag-panel h2 {
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 8px 0 20px;
+}
+.rag-panel form {
+  padding: 12px;
+  border: 1px solid #bfd7d1;
+  border-radius: 12px;
+  background: #f9fcfb;
+}
+.rag-panel form:focus-within {
+  border-color: var(--teal);
+}
+.rag-panel textarea {
+  display: block;
+  width: 100%;
+  min-height: 62px;
+  border: 0;
+  background: none;
+  resize: vertical;
+  color: var(--ink);
+  outline: none;
+}
+.rag-panel form div,
+.rag-meta {
+  justify-content: space-between;
+  font-size: 12px;
+  color: #556e70;
+}
+.rag-panel input {
+  accent-color: var(--teal);
+  margin: 0;
+}
+.rag-prompts {
+  margin: 12px 0 18px;
+}
+.rag-prompts button,
+.rag-history button {
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: white;
+  color: #53646d;
+  text-align: left;
+}
+.rag-prompts button:hover,
+.rag-history button:hover {
+  background: var(--mint);
+}
+.rag-panel article,
+.rag-panel details {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.rag-panel h3 {
+  font-size: 15px;
+  margin: 14px 0 0;
+}
+.rag-panel p {
+  margin: 7px 0 15px;
+}
+.rag-panel blockquote {
+  margin: 12px 0 18px;
+  background: #f3f9f6;
+  border-left: 3px solid #70aa9b;
+  padding: 12px 15px;
+}
+.rag-panel small {
+  font-size: 11px;
+  color: #60747b;
+  display: block;
+}
+.rag-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.rag-panel summary small {
+  display: inline;
+  margin-left: 8px;
+  font-weight: 400;
+}
+.rag-panel pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+  max-height: 235px;
+  overflow: auto;
+  padding: 12px;
+  background: #f5f7f8;
+  border-radius: 8px;
+}
+.rag-event {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  font: 12px/1.6 monospace;
+  border-left: 2px solid #bddbd3;
+  margin: 12px 0;
+  padding-left: 12px;
+}
+.rag-event small {
+  grid-column: 1/-1;
+  font-family: inherit;
+}
+.rag-history button {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.rag-warning,
+.rag-panel [role="alert"] {
+  color: #a14e26;
+}
+.rag-panel button:disabled {
+  cursor: default;
+}
+.plan-workspace-head,
+.plan-workspace-head > div {
+  min-width: 0;
+}

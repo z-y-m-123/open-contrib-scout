@@ -39,6 +39,34 @@ test.beforeEach(async ({ page }) => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "GET") return route.fulfill({ json: { plans } });
+    if (url.pathname.endsWith("/ask")) {
+      plans[0].runs = [
+        {
+          id: "run",
+          mode: "answered",
+          documents: 2,
+          chunks: 4,
+          durationMs: 250,
+          at: new Date().toISOString(),
+          question: request.postDataJSON().question,
+          answer: "提交前运行测试。",
+          source: 1,
+          quote: "Run tests before submitting.",
+          hits: [
+            {
+              name: "CONTRIBUTING.md",
+              text: "Run tests before submitting.",
+              url: "https://github.com/example/repo/blob/main/CONTRIBUTING.md#L1",
+              bm25: 1,
+              cosine: 0.6,
+            },
+          ],
+          trace: [{ tool: "citation.verify", ms: 1, detail: "原文匹配" }],
+          warnings: [],
+        },
+      ];
+      return route.fulfill({ json: { plan: plans[0] } });
+    }
     if (request.method() === "POST") {
       const input = request.postDataJSON() as {
         issue: typeof issue;
@@ -187,4 +215,26 @@ test("supports searching for issues in high-star repositories", async ({
   await page.getByRole("button", { name: "搜索" }).click();
   expect((await search).url()).toContain("minStars=5000");
   await expect(page.locator(".issue-card")).toHaveCount(2);
+});
+
+test("shows a cited answer, trace and history after a mobile refresh", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".plan-cta").click();
+  await page.getByRole("button", { name: "运行侦察并保存计划" }).click();
+  await page.getByRole("button", { name: "向仓库提问" }).click();
+  await page.getByLabel("仓库问题").fill("提交前如何验证？");
+  await page.getByRole("button", { name: "开始检索" }).click();
+  await expect(page.locator(".rag-panel blockquote a")).toHaveAttribute(
+    "href",
+    /CONTRIBUTING.md#L1/,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.locator(".rag-panel")).toContainText("提交前运行测试。");
+  await expect(page.locator(".rag-event")).toContainText("citation.verify");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });

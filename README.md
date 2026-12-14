@@ -1,10 +1,16 @@
 # OpenContrib Scout
 
-**Find a meaningful open-source issue. Prepare a contribution with evidence. Keep the human in control.**
+**A read-only repository agent for open-source contributors. Find an issue, ask questions about the code, and inspect the evidence behind each answer.**
 
 OpenContrib Scout is an open-source contribution workbench for developers who want to contribute to established projects but struggle to find issues that are still active, sufficiently specified, and a reasonable fit for their skills.
 
-> Early product prototype. It searches live GitHub issues and saves contribution plans locally. It does not edit repositories, run commands, or create pull requests.
+> Local prototype. GitHub supplies public repository data. Optional Ollama models run on the API host. The agent cannot execute repository code, edit files or create pull requests.
+
+### Repository Q&A
+
+![Repository Q&A with a source citation, hybrid ranking scores and tool timings](docs/rag-preview.png)
+
+In [floor/material #1410](https://github.com/floor/material/issues/1410), the task mentions two navigation labels. Asking for their defaults retrieved [the component config](https://github.com/floor/material/blob/main/src/components/navigation-rail/config.ts) and the strings `Expand navigation` and `Collapse navigation`. A matching PR title mentions the same identifiers but omits both values. Restricting which questions can retrieve PR titles avoids citing that title as evidence for a code default.
 
 ### Discovery workspace
 
@@ -36,7 +42,7 @@ The repository star filter is a GitHub search qualifier. It narrows the candidat
 
 The score is a sorting aid, not a claim that maintainers have confirmed an issue is available. Each plan asks the contributor to check for existing work and read repository contribution guidelines.
 
-The first release uses deterministic tool orchestration and heuristics. It does not call an LLM. Possible duplicate PRs are ranked by keyword overlap, so the evidence links need a human review.
+Issue ranking and planning use deterministic rules. In **仓库问答**, the optional model can answer, request one more retrieval with additional keywords, or abstain. Possible duplicate PRs are ranked by keyword overlap and need human review.
 
 ## Stack and architecture
 
@@ -44,7 +50,9 @@ The first release uses deterministic tool orchestration and heuristics. It does 
 React + TypeScript + Vite
           │ /api proxy
           ▼
-Express + TypeScript ───── GitHub Search REST API
+Express + TypeScript ───── GitHub Search and Contents REST APIs
+          ├── scoped passages → BM25 + Ollama embeddings → rank fusion
+          │                   → local model → citation check or fallback
           │
           └── atomic local JSON plan store (.data/plans.json)
 ```
@@ -65,6 +73,31 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The web app proxies `/api` to the local Express server at port `8791`.
 
+For hybrid retrieval and generation, start [Ollama](https://ollama.com/) locally and install both models.
+
+```bash
+ollama pull all-minilm:22m
+ollama pull qwen3:0.6b
+```
+
+Create a contribution plan and open **向仓库提问**. Try asking about a named symbol from the issue. The model checkbox is on by default in the UI. Turning it off uses keyword retrieval alone. If Ollama is unavailable, the UI displays a warning and any retrieved passages. Settings in `.env.example` let you select other installed models that support the same interfaces.
+
+### Retrieval and evaluation
+
+1. Each request uses the saved issue and up to five related PR titles. For questions about overlapping work, only those saved titles are searched. Other questions can read a guide or README and up to three files, prioritizing paths in the issue. Files come from the current default branch recorded in the plan. A branch link may move after retrieval.
+2. Each file contributes up to 24 chunks of at most 720 characters and 18 lines, with two lines of overlap for longer chunks. Long lines are truncated. The server caches up to 512 embedding vectors in memory. Retrieval uses BM25 with bilingual query expansion, optional cosine similarity, reciprocal rank fusion and source and command heuristics.
+3. The model sees up to three passages. The server validates structured decisions, checks the cited span against source text and checks selected quoted values and identifiers. Unsupported outputs fall back to extracts. Exact matches alone cannot prove the answer follows from the text.
+4. The last eight runs per plan include source excerpts, queries, responses and tool timings in local plaintext. The model receives no GitHub token. The app uses the loopback Ollama API and should be run with local models and public data only.
+
+Run the [retriever evaluation](server/rag/evaluate.ts) with `npm run eval:rag` or add `-- --hybrid` to compare both configurations with Ollama.
+
+| Retriever | Recall@3 | MRR@3 | Empty results on unanswerable queries |
+| --- | ---: | ---: | ---: |
+| BM25 + rules | 11/12 | 0.875 | 4/4 |
+| Same + all-minilm:22m and rank fusion | 11/12 | 0.917 | 4/4 |
+
+This synthetic regression set uses ten short documents, twelve queries with a single relevant document each and four negatives. Both methods missed “assistive technology for visually impaired users” when the document described screen readers. The comparison measures retrieval on this fixture only. It excludes repository file selection, answer correctness and model abstention.
+
 GitHub allows a small number of unauthenticated search requests per minute. To increase the limit, copy `.env.example` to `.env` and set `GITHUB_TOKEN` to a fine-grained token with public repository read access. The token stays on the API server and must never be committed.
 
 ```bash
@@ -84,6 +117,7 @@ Playwright downloads Chromium once with `npx playwright install chromium`. On Wi
 | `GET` | `/api/issues?q=&language=&minStars=` | Search and score public issues with an optional repository-star threshold |
 | `GET` | `/api/plans` | List local contribution plans |
 | `POST` | `/api/plans` | Run read-only repository research and save a validated plan |
+| `POST` | `/api/plans/:id/ask` | Send `{"question":"How do I run tests?","localModel":true}` and receive the updated plan with its newest run first. API requests default to retrieval only. |
 | `PATCH` | `/api/plans/:id/steps/:index` | Update a checklist step |
 
 ## Product boundaries and safety
@@ -109,7 +143,7 @@ Playwright downloads Chromium once with `npx playwright install chromium`. On Wi
 - [ ] Refine repository file relevance beyond issue-title keyword overlap
 - [ ] Add read-only commit and linked-issue evidence
 - [ ] Task checkpoint events and resumable run history
-- [ ] Optional model provider with BYOK and explicit data-flow disclosure
+- [x] Local model, bounded follow-up retrieval and citation validation
 - [ ] User approval gate before creating a local isolated worktree
 - [ ] Sandboxed test execution with time, network, and resource limits
 - [ ] Human-reviewed diff before any remote write or PR creation
@@ -119,7 +153,7 @@ Playwright downloads Chromium once with `npx playwright install chromium`. On Wi
 - [ ] Curated issue set labeled for availability, specificity, and beginner fit
 - [ ] Ranking precision@k and stale-issue false-positive tracking
 - [ ] Plan usefulness review against completed real contributions
-- [ ] Provider and workflow regression tests
+- [x] Retrieval fixtures and workflow regression tests
 
 ## Product research notes
 

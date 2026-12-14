@@ -137,6 +137,16 @@ describe("OpenContrib Scout API", () => {
     };
     expect(plan.research.trace.length).toBeGreaterThan(0);
     expect(plan.research.contributionGuide?.path).toBe("CONTRIBUTING.md");
+    const ask = (question: string) =>
+      fetch(`${base}/api/plans/${plan.id}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+    expect((await ask(" ")).status).toBe(400);
+    const result = await (await ask("Run tests")).json();
+    expect(result.plan.runs[0].mode).toBe("extracts");
+    expect(result.plan.runs[0].hits[0].url).toContain("CONTRIBUTING.md#L1");
     const updated = await fetch(`${base}/api/plans/${plan.id}/steps/0`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -148,6 +158,7 @@ describe("OpenContrib Scout API", () => {
       plans: Array<{ steps: Array<{ status: string }> }>;
     };
     expect(plans.plans[0].steps[0].status).toBe("done");
+    expect(plans.plans[0]).toHaveProperty("runs.0.question", "Run tests");
   });
 
   it("preserves a basic plan and clearly warns when repository research is rate limited", async () => {

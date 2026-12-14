@@ -8,11 +8,14 @@ import express, {
 import { resolve } from "node:path";
 import { z } from "zod";
 import { createPlan } from "./plan.js";
+import { ask } from "./rag/agent.js";
+import { ollama, type Models } from "./rag/ollama.js";
 import { researchRepositoryIssue } from "./research.js";
 import { rankIssues, type ScorableIssue } from "./scoring.js";
 import { JsonPlanStore, type PlanStore } from "./store.js";
 
 export interface ServerOptions {
+  models?: Models;
   store?: PlanStore;
   fetcher?: typeof fetch;
   token?: string;
@@ -20,7 +23,7 @@ export interface ServerOptions {
 
 export function createServer(options: ServerOptions = {}) {
   const app = express();
-  const store = options.store ?? new JsonPlanStore();
+  const store = options.store ?? new JsonPlanStore(process.env.PLAN_STORE_PATH);
   const fetcher = options.fetcher ?? fetch;
   const token = options.token ?? process.env.GITHUB_TOKEN;
 
@@ -174,6 +177,40 @@ export function createServer(options: ServerOptions = {}) {
       res.status(201).json({ plan });
     } catch (error) {
       next(error);
+    }
+  });
+
+  const running = new Set<string>();
+  const models = options.models ?? ollama();
+  app.post("/api/plans/:id/ask", async (req, res) => {
+    const { question, localModel } = z
+      .object({
+        question: z.string().trim().min(2).max(320),
+        localModel: z.boolean().default(false),
+      })
+      .strict()
+      .parse(req.body);
+    const plan = await store.get(req.params.id);
+    if (!plan) return res.status(404).json({ error: "Plan not found" });
+    if (running.has(plan.id))
+      return res.status(409).json({ error: "该计划正在检索，请稍后再试。" });
+    running.add(plan.id);
+    try {
+      const run = await ask(plan, question, {
+        fetcher,
+        token,
+        models: localModel ? models : undefined,
+      });
+      const latest = await store.get(plan.id);
+      if (!latest) return res.status(404).json({ error: "Plan not found" });
+      const updated = {
+        ...latest,
+        runs: [run, ...(latest.runs ?? [])].slice(0, 8),
+      };
+      await store.put(updated);
+      res.json({ plan: updated });
+    } finally {
+      running.delete(plan.id);
     }
   });
 
