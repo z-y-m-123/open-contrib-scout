@@ -1,0 +1,672 @@
+:root {
+  color-scheme: light dark;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  font-optical-sizing: auto;
+  --scout-canvas: #f4f6f6;
+  --scout-surface: #ffffff;
+  --scout-ink: #243139;
+  --scout-secondary: #53616a;
+  --scout-accent: #126b60;
+  --scout-signal: #9a4f2a;
+  --scout-outline: color-mix(in srgb, var(--scout-secondary) 18%, transparent);
+  --scout-accent-wash: color-mix(in srgb, var(--scout-accent) 9%, var(--scout-surface));
+  --scout-focus: color-mix(in srgb, var(--scout-accent) 42%, transparent);
+}
+
+* {
+  scrollbar-color: #aab9b5 transparent;
+}
+
+body {
+  min-width: 320px;
+  color: var(--scout-ink);
+  background: var(--scout-canvas);
+  line-height: 1.55;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+summary,
+[tabindex]:not([tabindex="-1"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--scout-focus);
+  outline-offset: 2px;
+}
+
+.sidebar {
+  background: var(--scout-surface);
+  border-color: var(--scout-outline);
+}
+
+.brand-name {
+  letter-spacing: -0.04em;
+}
+
+.brand-caption,
+.side-label,
+.nav-count,
+.quota-card > small,
+.profile-info small {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.nav-item {
+  height: 44px;
+  border-radius: 10px;
+  color: var(--scout-secondary);
+  font-size: 13px;
+}
+
+.nav-item.selected {
+  color: var(--scout-accent);
+  background: var(--scout-accent-wash);
+}
+
+.main-area {
+  background: var(--scout-canvas);
+}
+
+.topbar {
+  border-color: var(--scout-outline);
+}
+
+.breadcrumbs,
+.top-actions {
+  font-size: 12px;
+  color: var(--scout-secondary);
+}
+
+.hero {
+  border-radius: 18px;
+  background: var(--scout-accent-wash);
+  padding: 34px 40px;
+}
+
+.eyebrow,
+.section-kicker {
+  font-size: 11px;
+  color: var(--scout-accent);
+}
+
+.hero h1 {
+  font-size: clamp(27px, 2.2vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+
+.hero h1 em {
+  color: var(--scout-accent);
+}
+
+.hero-copy > p,
+.hero-trust {
+  color: var(--scout-secondary);
+  font-size: 13px;
+}
+
+.metrics {
+  gap: 14px;
+}
+
+.metric-card,
+.issue-card,
+.detail-panel,
+.plan-workspace,
+.plan-list-item,
+.rag-panel,
+.evidence-card,
+.lab details,
+.create-modal,
+.filter-popover {
+  background: var(--scout-surface);
+  border-color: var(--scout-outline);
+}
+
+.metric-card,
+.issue-card {
+  border-radius: 12px;
+}
+
+.metric-label,
+.section-heading p,
+.plans-title-row p,
+.metric-note {
+  color: var(--scout-secondary);
+  font-size: 12px;
+}
+
+.metric-value small {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.section-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+
+.button-quiet,
+.button-outline,
+.button-filter,
+.button-search {
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.button-quiet,
+.button-outline,
+.button-filter {
+  color: var(--scout-secondary);
+}
+
+.button-search {
+  background: var(--scout-accent);
+  border-color: var(--scout-accent);
+  box-shadow: none;
+}
+
+.button-search:hover {
+  background: color-mix(in srgb, var(--scout-accent) 88%, black);
+}
+
+.search-toolbar {
+  min-height: 48px;
+  height: auto;
+  border-color: var(--scout-outline);
+  border-radius: 11px;
+}
+
+.search-box input,
+.select-wrap select {
+  color: var(--scout-ink);
+  font-size: 13px;
+}
+
+.search-box input::placeholder {
+  color: var(--scout-secondary);
+  opacity: 0.88;
+}
+
+.select-wrap {
+  color: var(--scout-secondary);
+}
+
+.issue-card {
+  padding: 13px 15px 12px;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.issue-card:hover {
+  border-color: color-mix(in srgb, var(--scout-accent) 42%, var(--scout-surface));
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--scout-ink) 7%, transparent);
+}
+
+.issue-card.issue-active {
+  border-color: var(--scout-accent);
+  box-shadow: inset 3px 0 0 var(--scout-accent);
+}
+
+.issue-repo,
+.issue-age {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.issue-card h3 {
+  color: var(--scout-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.issue-number,
+.tag-green,
+.tag-gray,
+.issue-card-score {
+  font-size: 11px;
+}
+
+.tag-green,
+.filter-pill {
+  color: var(--scout-accent);
+  background: var(--scout-accent-wash);
+}
+
+.tag-gray,
+.issue-number {
+  color: var(--scout-secondary);
+}
+
+.detail-topline,
+.detail-meta,
+.detail-subhead,
+.fit-disclaimer,
+.safe-note,
+.feed-footer,
+.app-footer {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.detail-title {
+  color: var(--scout-ink);
+}
+
+.detail-title h3 {
+  color: var(--scout-ink);
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.detail-repo b,
+.detail-meta b,
+.detail-subhead,
+.detail-subhead span:last-child {
+  color: var(--scout-secondary);
+  font-size: 12px;
+}
+
+.detail-repo small,
+.detail-meta small,
+.detail-title > span,
+.detail-labels span {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.detail-description,
+.plan-summary,
+.warning-box,
+.evidence-card,
+.rag-panel,
+.lab {
+  color: var(--scout-ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.detail-description p {
+  color: var(--scout-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fit-box {
+  background: var(--scout-accent-wash);
+  border-color: var(--scout-outline);
+}
+
+.fit-head b,
+.fit-box li,
+.score-word,
+.fit-disclaimer {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.score-row > span:nth-child(2) {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.fit-disclaimer,
+.safe-note {
+  line-height: 1.5;
+}
+
+.research-panel {
+  background: var(--scout-accent-wash);
+  border-color: var(--scout-outline);
+  border-radius: 11px;
+}
+
+.research-heading b,
+.research-facts b,
+.trace-row b,
+.related-prs > b,
+.filter-popover > b {
+  color: var(--scout-ink);
+  font-size: 11px;
+}
+
+.research-heading small,
+.research-summary-status,
+.research-facts span,
+.trace-title,
+.trace-row small,
+.trace-result,
+.related-prs a,
+.filter-popover > small,
+.filter-popover label,
+.filter-popover > button {
+  color: var(--scout-secondary);
+  font-size: 11px;
+}
+
+.rag-panel h2 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.research-heading b,
+.research-heading small,
+.research-summary-status,
+.research-facts b,
+.research-facts span,
+.trace-title,
+.trace-row b,
+.trace-row small,
+.trace-result,
+.related-prs > b,
+.related-prs a {
+  line-height: 1.45;
+}
+
+.rag-prompts button,
+.rag-history button,
+.rag-panel form div,
+.rag-meta {
+  font-size: 13px;
+}
+
+.rag-panel small {
+  color: var(--scout-secondary);
+  font-size: 12px;
+}
+
+.rag-panel a,
+.rag-panel header,
+.lab a,
+.lab summary span,
+.lab b {
+  color: var(--scout-accent);
+}
+
+@media (max-width: 850px) {
+  .main-area {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .main-area {
+    padding-inline: 14px;
+  }
+
+  .hero {
+    padding: 25px 22px;
+    border-radius: 14px;
+  }
+
+  .hero h1 {
+    font-size: 27px;
+  }
+
+  .issue-card h3 {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --scout-canvas: #111719;
+    --scout-surface: #1d2528;
+    --scout-ink: #eff5f3;
+    --scout-secondary: #b4c0bd;
+    --scout-accent: #79d6c1;
+    --scout-signal: #f0a479;
+  }
+
+  body,
+  .main-area {
+    background: var(--scout-canvas);
+    color: var(--scout-ink);
+  }
+
+  .sidebar,
+  .quota-card,
+  .workspace-switch,
+  .detail-panel,
+  .plans-empty,
+  .empty-orbit,
+  .plan-list-item,
+  .warning-box,
+  .step-row,
+  .evidence-title,
+  .plan-boundary,
+  .error-card,
+  .loading-card,
+  .metric-card,
+  .issue-card,
+  .detail-panel,
+  .plan-workspace,
+  .plan-list-item,
+  .rag-panel,
+  .evidence-card,
+  .lab details,
+  .create-modal,
+  .filter-popover,
+  .search-toolbar {
+    background: var(--scout-surface);
+    color: var(--scout-ink);
+    border-color: var(--scout-outline);
+  }
+
+  .brand-mark,
+  .workspace-icon,
+  .repo-avatar,
+  .detail-repo button,
+  .fit-head > span,
+  .metric-label > span,
+  .summary-icon {
+    background: color-mix(in srgb, var(--scout-accent) 15%, var(--scout-surface));
+    color: var(--scout-accent);
+    border-color: var(--scout-outline);
+  }
+
+  .quota-card p,
+  .quota-card > small,
+  .profile-info small,
+  .workspace-copy small,
+  .detail-repo b,
+  .detail-repo small,
+  .detail-title > span,
+  .detail-labels span,
+  .detail-meta b,
+  .detail-meta small,
+  .detail-subhead,
+  .detail-subhead span:last-child,
+  .detail-description p,
+  .fit-head b,
+  .fit-box li,
+  .fit-disclaimer,
+  .safe-note,
+  .plans-empty p,
+  .error-card p,
+  .error-card button,
+  .loading-card span,
+  .step-row,
+  .evidence-title,
+  .plan-boundary {
+    color: var(--scout-secondary);
+  }
+
+  .detail-labels span,
+  .tag-gray,
+  .issue-number {
+    background: color-mix(in srgb, var(--scout-secondary) 12%, var(--scout-surface));
+  }
+
+  .detail-labels .label-green,
+  .fit-box,
+  .error-icon {
+    background: color-mix(in srgb, var(--scout-accent) 12%, var(--scout-surface));
+    border-color: var(--scout-outline);
+  }
+
+  .score-track,
+  .step-check,
+  .trace-check {
+    background: color-mix(in srgb, var(--scout-secondary) 18%, var(--scout-surface));
+  }
+
+  .metric-callout,
+  .quota-card,
+  .research-facts > div,
+  .rag-panel pre,
+  .guide-excerpt,
+  .guide-excerpt pre {
+    background: color-mix(in srgb, var(--scout-secondary) 9%, var(--scout-surface));
+    border-color: var(--scout-outline);
+  }
+
+  .hero-copy > p,
+  .hero-trust,
+  .fit-head > div,
+  .score-row > strong,
+  .score-word.good,
+  .plan-cta,
+  .rag-panel header,
+  .rag-panel a,
+  .lab a,
+  .lab summary span,
+  .lab b {
+    color: var(--scout-ink);
+  }
+
+  .plan-cta {
+    color: #102522;
+    background: var(--scout-accent);
+  }
+
+  .detail-repo button,
+  .detail-labels span,
+  .fit-head > span {
+    border: 1px solid var(--scout-outline);
+  }
+
+  .profile,
+  .detail-meta,
+  .research-panel article,
+  .research-panel details,
+  .trace-title,
+  .trace-row,
+  .related-prs,
+  .rag-panel article,
+  .rag-panel details {
+    border-color: var(--scout-outline);
+  }
+
+  .hero,
+  .research-panel {
+    background: color-mix(in srgb, var(--scout-accent) 12%, var(--scout-surface));
+  }
+
+  .nav-item,
+  .breadcrumbs,
+  .top-actions,
+  .metric-label,
+  .metric-note,
+  .section-heading p,
+  .plans-title-row p,
+  .issue-repo,
+  .issue-age,
+  .detail-meta,
+  .detail-subhead,
+  .detail-description,
+  .detail-topline,
+  .fit-disclaimer,
+  .safe-note,
+  .feed-footer,
+  .app-footer,
+  .research-heading small,
+  .research-summary-status,
+  .research-facts span,
+  .trace-title,
+  .trace-row small,
+  .trace-result,
+  .related-prs a,
+  .filter-popover label,
+  .filter-popover > small {
+    color: var(--scout-secondary);
+  }
+
+  .issue-card h3,
+  .detail-title,
+  .section-heading h2,
+  .metric-value,
+  .research-heading b,
+  .research-facts b,
+  .trace-row b,
+  .filter-popover > b {
+    color: var(--scout-ink);
+  }
+
+  .button-quiet,
+  .button-outline,
+  .button-filter,
+  .rag-prompts button,
+  .rag-history button,
+  .rag-panel form {
+    color: var(--scout-ink);
+    background: var(--scout-surface);
+    border-color: var(--scout-outline);
+  }
+
+  .button-search {
+    color: #102522;
+    background: var(--scout-accent);
+    border-color: var(--scout-accent);
+  }
+
+  .search-box input,
+  .select-wrap select,
+  .rag-panel textarea {
+    color: var(--scout-ink);
+  }
+
+  .tag-green,
+  .filter-pill,
+  .nav-item.selected {
+    color: var(--scout-accent);
+    background: color-mix(in srgb, var(--scout-accent) 16%, var(--scout-surface));
+  }
+
+  .tag-gray,
+  .issue-number {
+    color: var(--scout-secondary);
+    background: color-mix(in srgb, var(--scout-secondary) 12%, var(--scout-surface));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
